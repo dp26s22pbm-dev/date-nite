@@ -34,6 +34,7 @@ python menu_log.py report --recent 20    # outcomes, failure reasons, problem si
 python menu_log.py export > /tmp/menu-log.jsonl   # raw records for deeper analysis
 ```
 
+- Blocked sites: `python menu_log.py blocked` (and a report section) lists every host that answered with a bot check (`bot_challenge` from the plain request, the browser or the site walk): venues, first url turned away, own site or linked page (Toast ordering, Yelp), last seen, how the import ended. Nov data: one shared ~44.7k-character block page (assumed Cloudflare) on every walled site; `order.toasttab.com/online/...` always walled while `toasttab.com/<slug>/v3` loaded once. A host that refused a plain request and then drew the same short page (under 600 characters) for two different pages in the browser is taken as a bot check too (`browser bot_challenge`, detail `same_short_page`; Saffron and Chuck's, Nov 4). Kept for a future fix (another fetcher, rewriting Toast links).
 - Key signals: `outcome` (`menu_read`, `menu_read_partial`, `web_search_only`, `none`, `reply_unreadable`, `incomplete`), `steps` (every attempt with `step`, `result`, `host`, `platform`), and `reply: true`, meaning a person pasted the menu, which is ground truth the importer missed.
 - The log stores counts and prices, not menu text or page HTML. If a failure cannot be diagnosed from the log alone, ask for the venue's menu URL or pasted text rather than guessing.
 - The `Menu Import Log` workflow (`menu-log.yml`) prints the same report from the Actions tab.

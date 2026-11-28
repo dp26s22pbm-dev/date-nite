@@ -725,6 +725,31 @@ CHALLENGED_HOSTS = set()
 BOT_CHALLENGE_TITLE_RE = re.compile(r"<title[^>]*>\s*(just a moment|attention required|checking your browser|pardon our interruption|verify you are human)", re.I)
 BOT_CHALLENGE_TEXT_RE = re.compile(r"verify you are (a )?human|checking if the site connection is secure|enable javascript and cookies to continue|press (&|&amp;|and) hold|request unsuccessful\. incapsula|captcha-delivery\.com|px-captcha", re.I)
 
+# Markers only Cloudflare's challenge page carries (its inline config and the challenge script's path). A normal page on a
+# Cloudflare site can load /cdn-cgi/challenge-platform/scripts/jsd/main.js, so that path alone is not enough, and these
+# count only on a page with little text, like the other markers.
+CF_CHALLENGE_PAGE_RE = re.compile(r"_cf_chl_opt|/cdn-cgi/challenge-platform/h/|chl_page", re.I)
+
+# Text the browser drew for each page of a host that refused plain requests: url -> text, by host. Saffron Restaurant and
+# Chuck's Southern Comforts (Nov 4) answered a plain request with a 403 and the browser with a page of about 270 characters
+# that was the same on the home page and on all ten menu paths; their HTML was 44,600 to 44,750 characters, the size of
+# the bot check every other walled site sent, and the importer read it as the site. The same short text on two different
+# pages of such a host is taken as a bot check.
+SHORT_PAGE_CHARS = 600
+_SHORT_TEXTS = {}
+
+def same_short_page_as_before(url, text):
+    """True when url's host refused plain requests (BLOCKED_HOSTS) and the browser drew the same short text (under
+    SHORT_PAGE_CHARS) for an earlier, different page of that host. Remembers the text either way."""
+    host = _host(url)
+    norm = " ".join((text or "").split())
+    if host not in BLOCKED_HOSTS or not norm or len(norm) >= SHORT_PAGE_CHARS:
+        return False
+    seen = _SHORT_TEXTS.setdefault(host, {})
+    repeat = any(t == norm and page_key(u) != page_key(url) for u, t in seen.items())
+    seen.setdefault(url, norm)
+    return repeat
+
 def looks_like_bot_challenge(html, headers=None):
     """True when a response is a bot check and not the page. Cloudflare says so in a cf-mitigated header; any bot wall
     shows a short page (a real page that merely loads a captcha script has far more text) or a known title."""
@@ -734,7 +759,8 @@ def looks_like_bot_challenge(html, headers=None):
         return False
     if BOT_CHALLENGE_TITLE_RE.search(html[:5000]):
         return True
-    return len(html_to_text(html)) < 1500 and bool(BOT_CHALLENGE_TEXT_RE.search(html) or "challenges.cloudflare.com" in html)
+    return len(html_to_text(html)) < 1500 and bool(BOT_CHALLENGE_TEXT_RE.search(html) or "challenges.cloudflare.com" in html
+                                                   or CF_CHALLENGE_PAGE_RE.search(html))
 
 # Some sites set a cookie and redirect; without a cookie jar a script is bounced in a loop
 _opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
@@ -951,6 +977,12 @@ def render_page_text(url, timeout_ms=45000):
                 except Exception:
                     pass
                 text = "\n".join(parts)
+                if same_short_page_as_before(url, text):
+                    print(f"{url} drew the same short page as another page on {_host(url)} after refusing a plain request; "
+                          f"taking it as a bot check, so no more pages on {_host(url)} will be tried.")
+                    CHALLENGED_HOSTS.add(_host(url))
+                    menu_log.step("browser", "bot_challenge", url=url, chars=len(text), detail="same_short_page")
+                    return None
                 print(f"Browser read {url} -> {page.url}: {len(text)} characters of text, {len(PRICE_RE.findall(text))} dollar prices")
                 menu_log.step("browser", "ok", url=url, chars=len(text), n=len(PRICE_RE.findall(text)),
                               frames=len(page.frames) - 1 or None, tabs=len(labels) or None,
