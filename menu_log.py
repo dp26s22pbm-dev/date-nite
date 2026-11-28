@@ -31,6 +31,9 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
     pasted_text   binary | too_few_prices | gemini_error | no_casual_main | ok
     page_html     too_few_prices | gemini_error | no_casual_main | ok        (a page read with a plain request)
     page_browser  too_few_prices | gemini_error | no_casual_main | ok        (a page read with a headless browser)
+    page_screenshot ok | no_casual_main | no_prices | gemini_error | failed (screenshots of a page whose text gave too
+                  few prices, read as a picture after every text read on the site failed; tiles = how many screenshots;
+                  the site_pages ok step that follows has detail "screenshot")
     yelp_menu     not_fetched | not_this_venue | too_few_prices | gemini_error | no_casual_main | ok   (the Yelp menu page of a listing the Claude search found)
                   markup_suspect = logged after ok when the prices only look like menu prices once divided by a flat factor (detail "x1.4 share 0.96"); nothing is changed on it
     maps_menu     bot_challenge | limited_view | no_listing | not_this_venue | no_menu_tab | failed | tab_read | too_few_prices | gemini_error | no_casual_main | implausibly_low | ok

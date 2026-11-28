@@ -963,6 +963,103 @@ def render_page_text(url, timeout_ms=45000):
         menu_log.step("browser", "failed", url=url, detail=e)
         return None
 
+# A page whose text gave too few prices may still show its menu to a person: as a picture, drawn on a canvas, or in a
+# widget whose text the browser does not hand over. Taverna on Division's /menu had 6,500 characters and no prices, Aurelio's
+# /menu 11,000 and none, Rapido Taco's page 1,000 characters and 3 prices (Nov menu log). The screenshot is read as a
+# picture, after every text attempt on the site has failed, for at most SCREENSHOT_PAGE_LIMIT pages and one Gemini call each.
+SCREENSHOT_PAGE_LIMIT = 2
+SCREENSHOT_WIDTH = 1280
+# A full-page screenshot of a long menu is shrunk so far by the model that the prices blur, so the page is cut into
+# viewport-high tiles, sent together in one call
+SCREENSHOT_TILE_HEIGHT = 1600
+SCREENSHOT_TILE_LIMIT = 8
+
+def screenshot_tiles(height, tile=SCREENSHOT_TILE_HEIGHT, limit=SCREENSHOT_TILE_LIMIT):
+    """(top, height) of each tile that covers a page height pixels tall, top to bottom, at most limit tiles. A sliver
+    under 100 pixels at the bottom is left out."""
+    out = []
+    for top in range(0, max(int(height or 0), 0), tile):
+        h = min(tile, int(height) - top)
+        if h < 100 and out:
+            break
+        out.append((top, h))
+        if len(out) >= limit:
+            break
+    return out
+
+def render_page_screenshots(url, timeout_ms=45000):
+    """JPEG screenshots of a page after a headless browser has loaded, scrolled and expanded it, as tiles from the top
+    (see screenshot_tiles). None when the browser is not available, the page will not load or it shows a bot check."""
+    if _host(url) in CHALLENGED_HOSTS or not _use_browser():
+        return None
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--no-sandbox"])
+            try:
+                page = browser.new_page(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                                        viewport={"width": SCREENSHOT_WIDTH, "height": SCREENSHOT_TILE_HEIGHT})
+                _open_page(page, url, timeout_ms)
+                _scroll_page(page)  # also makes lazy-loaded pictures load
+                if _note_browser_challenge(url, page.content()):
+                    return None
+                _expand_page(page)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(500)
+                height = page.evaluate("Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)")
+                shots = []
+                for top, h in screenshot_tiles(height):
+                    shots.append(page.screenshot(type="jpeg", quality=70, full_page=True,
+                                                 clip={"x": 0, "y": top, "width": SCREENSHOT_WIDTH, "height": h}))
+                print(f"Screenshot of {url}: {len(shots)} tile(s) of a {height}-pixel page")
+                return shots or None
+            finally:
+                browser.close()
+    except Exception as e:
+        print(f"Screenshot failed for {url}: {e}")
+        menu_log.step("page_screenshot", "failed", url=url, detail=e)
+        return None
+
+def pricing_from_page_screenshot(url):
+    """Read the prices off screenshots of a page with Gemini, as a picture menu is read. Returns the cleaned pricing
+    (with a casual main) or None. Logs a page_screenshot step."""
+    if gemini_cap_hit or gemini_run_budget_hit:
+        return None
+    shots = render_page_screenshots(url)
+    if not shots:
+        return None
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.6-flash",
+            contents=[PDF_PROMPT + "The menu is given as screenshots of a web page, top to bottom.\n",
+                      *[types.Part.from_bytes(data=shot, mime_type="image/jpeg") for shot in shots]],
+            config=extraction_config(),
+        )
+        clean = response.text.strip().replace("```json", "").replace("```", "")
+        data = json.loads(clean)
+        found = clean_pricing(data)
+        partial = None if found else clean_pricing(data, require_main=False)
+        menu_log.step("page_screenshot", "ok" if found else ("no_casual_main" if partial else "no_prices"), url=url,
+                      tiles=len(shots), n=sum(len(v) for v in (found or partial or {}).values()))
+        return found
+    except Exception as e:
+        print(f"Screenshot read error for {url}: {e}")
+        menu_log.step("page_screenshot", "gemini_error", url=url, tiles=len(shots), detail=e)
+        return None
+
+def screenshot_candidates(pages, site, labels=None, limit=SCREENSHOT_PAGE_LIMIT):
+    """The pages to screenshot, best first: pages that loaded in the browser but gave too few prices, ranked by
+    menu_link_score (a dinner or menu page before the home page), in the order they were read when tied. Pages on a host
+    that showed a bot check are left out. pages is a list of urls; labels maps a url to the text of the link to it."""
+    labels = labels or {}
+    seen, ranked = set(), []
+    for i, u in enumerate(pages):
+        key = page_key(u)
+        if key in seen or _host(u) in CHALLENGED_HOSTS:
+            continue
+        seen.add(key)
+        ranked.append((-menu_link_score(u, labels.get(u, "")), i, u))
+    return [u for _, _, u in sorted(ranked)][:limit]
+
 def get_page(url):
     """(html, final_url) for a page: a plain request first, then a browser when the site refuses plain requests."""
     got = fetch_url(url, with_url=True)
@@ -1644,6 +1741,8 @@ def pricing_from_website_menu(site, where=""):
             menu_log.step("page", result, url=url)
     # (url, text) of pages that had 1 to 5 prices, so a menu split over several pages can be read together
     thin_pages = []
+    # Pages that loaded in the browser but whose text gave no pricing, for the screenshot read at the end
+    shot_pages = []
     # Prices from pages (menu images, PDFs, text pages and tabs) that had no main course (starters, desserts), by url;
     # merged into the page that does have mains
     page_partials = {}
@@ -1714,12 +1813,16 @@ def pricing_from_website_menu(site, where=""):
                 pricing = (pricing_from_menu_text(rendered, where="page_browser", url=url, partials=page_partials) if rendered else None) or pricing
                 if not pricing:
                     note_page_text(url, text, rendered, thin_pages, dead_texts)
+                    if rendered:
+                        shot_pages.append(url)
         elif _host(url) in BLOCKED_HOSTS:
             # The site turns away plain requests; a browser may not be
             rendered = render_page_text(url)
             pricing = pricing_from_menu_text(rendered, where="page_browser", url=url, partials=page_partials) if rendered else None
             if not pricing:
                 note_page_text(url, "", rendered, thin_pages, dead_texts)
+                if rendered:
+                    shot_pages.append(url)
         if pricing:
             page_partials.pop(url, None)  # this page's own earlier read (plain request) is not a separate page
             if page_partials:
@@ -1753,6 +1856,13 @@ def pricing_from_website_menu(site, where=""):
             if pricing:
                 menu_log.step("site_pages", "ok", url=site, n=len(tried), pages=len(thin_pages))
                 return pricing, thin_pages[0][0]
+    # Every text read failed. The menu may be a picture, a canvas or a widget, which a screenshot shows.
+    for u in screenshot_candidates(shot_pages, site, link_labels):
+        pricing = pricing_from_page_screenshot(u)
+        if pricing:
+            pricing = merge_drinks_page(pricing, site, u, (RENDERED_HTML.get(u) or (None, u))[0], tried_keys)
+            menu_log.step("site_pages", "ok", url=u, n=len(tried), detail="screenshot")
+            return pricing, u
     menu_log.step("site_pages", "bot_challenge" if _host(site) in CHALLENGED_HOSTS else "no_menu_page_found", url=site, n=len(tried))
     return None, None
 
