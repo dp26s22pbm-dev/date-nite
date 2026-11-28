@@ -17,7 +17,9 @@ from collections import Counter
 import menu_log
 
 MODEL = os.environ.get("REPORT_MODEL", "claude-sonnet-5-5")
-MAX_VENUES = 40  # failed imports sent to Claude with their step trail; the rest are covered by the counts
+MAX_TOKENS = int(os.environ.get("REPORT_MAX_TOKENS", "16000"))  # thinking plus the written report; see analyze
+EFFORT = os.environ.get("REPORT_EFFORT", "medium")
+MAX_VENUES = 40 # failed imports sent to Claude with their step trail; the rest are covered by the counts
 
 PROMPT = """You are reviewing the weekly failure log of a menu importer for "Date Nite", a map of restaurants with an
 estimated date-night cost. For each venue the importer tries, in order: pasted menu text, the restaurant's own site (plain
@@ -74,11 +76,20 @@ def analyze(report_text, previous, failed):
         return None, "ANTHROPIC_API_KEY is not set"
     try:
         import anthropic
+        # The model thinks before it writes, and the thinking counts against max_tokens. At 4,000 the Nov 28 runs came back
+        # with no text, most likely because thinking used the whole allowance, so the cap is roomy and effort is medium
         reply = anthropic.Anthropic(api_key=api_key).messages.create(
-            model=MODEL, max_tokens=4000,
+            model=MODEL, max_tokens=MAX_TOKENS, output_config={"effort": EFFORT},
             messages=[{"role": "user", "content": PROMPT.format(report=report_text, previous=previous, failed=failed)}])
         text = "".join(b.text for b in reply.content if b.type == "text").strip()
-        return (text, None) if text else (None, "Claude returned no text")
+        if text and reply.stop_reason == "max_tokens":
+            return text + "\n\n_The analysis was cut off at the length limit._", None
+        if text:
+            return text, None
+        usage = getattr(reply, "usage", None)
+        why = f"Claude returned no usable text: stop_reason={reply.stop_reason}, output_tokens={getattr(usage, 'output_tokens', '?')}"
+        print(why, file=sys.stderr)
+        return None, why
     except Exception as exc:  # the numbers are still worth posting
         return None, f"{type(exc).__name__}: {str(exc)[:200]}"
 
