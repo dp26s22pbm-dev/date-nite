@@ -17,7 +17,11 @@ One record per venue per importer run:
                                         find by itself
     outcome                             menu_read | menu_read_partial | web_search_only | none | reply_unreadable | incomplete
     source                              the source that supplied the prices (or the last one tried)
-    defaulted                           categories filled with stand-in numbers
+    defaulted                           categories filled with stand-in numbers (never "drink": see drink_guessed)
+    drink_guessed                       true when prices were read but none was a drink, so the drink is the stand-in (the
+                                        larger of $8 and half the casual main). Kept apart from defaulted so the outcome stays
+                                        menu_read and triage.py still approves the venue; absent on records before Nov 28,
+                                        where the report infers it from an empty drinks list
     pricing                             the category lists that were read, when there were any
     final                               the five numbers saved on the map
     steps                               every attempt in order: {step, result, url, host, detail, n, platform, chars}
@@ -50,6 +54,7 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   drinks, so one drinks, cocktail, bar or wine-and-beer page the site links to was tried: merged = its drink prices
                   were added (n = prices kept, at most the drink ceiling), no_prices = a web page with fewer than 3 price-like
                   numbers, not sent to Gemini (n = numbers found), no_drinks = read but fewer than 2 usable drink prices;
+                  detail "after_yelp" = tried on the restaurant's own site after its Yelp menu priced no drinks;
                   duplicate_page = a URL
                   skipped because it is the same page as one already read: another spelling of the address, a redirect to a page
                   already tried, or a made-up path whose text matches a page that had no prices; logged once per page;
@@ -386,9 +391,19 @@ def _failures(entry):
             if s.get("result") not in ("ok",) and (s.get("step"), s.get("result")) not in QUIET_RESULTS]
 
 
+def drink_guessed(entry):
+    """True when the record's prices were read but held no drink, so the saved drink is a stand-in. Uses the record's
+    drink_guessed field, or for records written before it existed, an empty drinks list in the prices read."""
+    if "drink_guessed" in entry:
+        return bool(entry["drink_guessed"])
+    pricing = entry.get("pricing")
+    return bool(pricing) and not pricing.get("drinks")
+
+
 def defaulted_summary(entries):
     """How often each category got a stand-in number, and which venues lacked a dessert (the usual gap).
-    Counts imports, so a venue imported twice counts twice. Venues are newest first, one row per venue."""
+    Counts imports, so a venue imported twice counts twice. Venues are newest first, one row per venue.
+    drink_guessed counts imports whose drink was a stand-in; drinks are not in defaulted (see drink_guessed above)."""
     counts = Counter(c for e in entries for c in set(e.get("defaulted") or []))
     seen, venues = set(), []
     for e in sorted(entries, key=lambda e: e.get("t", ""), reverse=True):
@@ -399,6 +414,8 @@ def defaulted_summary(entries):
         venues.append({"venue": e.get("venue"), "site": e.get("host"), "platform": platform,
                        "outcome": e.get("outcome"), "date": (e.get("t") or "")[:10]})
     return {"imports": len(entries), "by_category": dict(counts.most_common()),
+            "drink_guessed": sum(1 for e in entries if drink_guessed(e)),
+            "with_prices": sum(1 for e in entries if e.get("pricing")),
             "dessert_missing": counts.get("dessert", 0), "dessert_missing_venues": venues}
 
 
@@ -426,6 +443,8 @@ def report(entries, recent=15):
         out.append(f"  {cat}: {n} of {len(entries)} imports ({round(100 * n / len(entries))}%)")
     if not gaps["by_category"]:
         out.append("  (none)")
+    out.append(f"  drink (a stand-in, not counted as defaulted): {gaps['drink_guessed']} of {gaps['with_prices']} imports "
+               f"with prices ({round(100 * gaps['drink_guessed'] / max(gaps['with_prices'], 1))}%)")
     if gaps["dessert_missing_venues"]:
         out.append(f"  Venues with no dessert price ({len(gaps['dessert_missing_venues'])}), newest first, 15 shown")
         for v in gaps["dessert_missing_venues"][:15]:
