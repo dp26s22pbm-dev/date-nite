@@ -534,7 +534,11 @@ def pricing_from_yelp_menu(venue_name, urls):
     if not yelp_page_is_venue(venue_name, text):
         menu_log.step("yelp_menu", "not_this_venue", url=url)
         return None
-    return pricing_from_menu_text(text, where="yelp_menu", url=url)
+    pricing = pricing_from_menu_text(text, where="yelp_menu", url=url)
+    suspect = pricing_rules.markup_suspect(pricing)
+    if suspect:  # log only: look for a pattern across venues before acting on it
+        menu_log.step("yelp_menu", "markup_suspect", url=url, detail=f"x{suspect[0]} share {suspect[1]}")
+    return pricing
 
 def fetch_pricing_via_web_search(venue_name, city, website=""):
     """Claude's web search, the only web search the importer makes. Its prices are used only when it found source pages; if
