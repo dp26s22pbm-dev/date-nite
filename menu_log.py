@@ -41,7 +41,8 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   text taken, n = dollar prices seen; it is followed by the result of reading that text. no_menu_tab = the listing has none.
                   limited_view = Google served the signed-out listing, which has no Menu tab. The step runs only when MAPS_MENU=1)
     fetch         http_<code> | guess_404 | bot_challenge | tls_failed | connection_failed | fetch_error | skipped_tls_host | not_a_page
-    browser       unavailable | limit | failed | bot_challenge | ok
+    browser       unavailable | limit | failed | bot_challenge | ok   (bot_challenge with detail "same_short_page" = the host refused a
+                  plain request and the browser drew the same short page for two different pages of it)
     pdf           download_or_parse_error | no_prices | no_casual_main | too_few_prices | ok  (PDF or image menus.
                   no_casual_main = a page with prices but no main course, such as a starters page; its prices are kept and merged into
                   the page with the mains, see page: partial_pages_merged)
@@ -422,6 +423,29 @@ def defaulted_summary(entries):
             "dessert_missing": counts.get("dessert", 0), "dessert_missing_venues": venues}
 
 
+def blocked_sites(entries):
+    """Hosts that answered the importer with a bot check (a bot_challenge step from the plain request, the browser or the
+    site walk), newest first, one row per host: the venues, the first url turned away, how many imports hit it, the date it
+    was last seen, whether it was the venue's own site or a page it links to (an ordering page, Yelp), and how the venue's
+    latest import ended. Kept so a later fix (another fetcher, a different ordering link) has a list to work from."""
+    rows = {}
+    for e in sorted(entries, key=lambda e: e.get("t", "")):
+        hit = {}
+        for s in e.get("steps", []):
+            if s.get("result") == "bot_challenge" and s.get("host"):
+                hit.setdefault(s["host"], s.get("url"))
+        for host, url in hit.items():
+            row = rows.setdefault(host, {"host": host, "url": url, "venues": [], "imports": 0, "first": e["t"][:10],
+                                         "kind": "own site" if host == e.get("host") else "linked page"})
+            if e.get("venue") not in row["venues"]:
+                row["venues"].append(e.get("venue"))
+            row["imports"] += 1
+            row["last"] = e["t"][:10]
+            row["outcome"] = e.get("outcome")
+            row["source"] = e.get("source")
+    return sorted(rows.values(), key=lambda r: r["last"], reverse=True)
+
+
 def report(entries, recent=15):
     if not entries:
         return "Menu import log: nothing logged yet."
@@ -496,6 +520,14 @@ def report(entries, recent=15):
     if platforms:
         out += ["", "Platforms behind the problem sites: " + ", ".join(f"{k} {n}" for k, n in platforms.most_common())]
 
+    blocked = blocked_sites(entries)
+    out += ["", f"Sites that answered with a bot check ({len(blocked)}; `menu_log.py blocked` prints them as JSON lines)"]
+    for r in blocked:
+        out.append(f"  {r['host']}  {r['kind']}  {', '.join(v or '?' for v in r['venues'])}  {r['imports']} import(s)  "
+                   f"last {r['last']}  ended {r['outcome']}  {r['url'] or ''}")
+    if not blocked:
+        out.append("  (none)")
+
     unresolved, fixed, off_map = classify_unresolved(entries, load_map_venues())
     out += ["", f"Venues on the map still without a real menu ({len(unresolved)})"]
     for e in unresolved:
@@ -534,11 +566,14 @@ def main():
         if "--days" in sys.argv:
             entries = within_days(entries, int(sys.argv[sys.argv.index("--days") + 1]))
         print(report(entries, recent))
+    elif command == "blocked":
+        for row in blocked_sites(load_entries()):
+            print(json.dumps(row, ensure_ascii=False))
     elif command == "export":
         for e in load_entries():
             print(json.dumps(e, ensure_ascii=False))
     else:
-        sys.exit("usage: menu_log.py [report [--recent N] | export | publish]")
+        sys.exit("usage: menu_log.py [report [--recent N] | blocked | export | publish]")
 
 
 if __name__ == "__main__":
