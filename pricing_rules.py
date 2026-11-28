@@ -95,3 +95,28 @@ def apps_look_misfiled(pricing):
 def _median(values):
     mid = len(values) // 2
     return values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+
+# Prices read from a delivery-style menu (Yelp's menu page for Senor Jalalpeno, Nov 28) can all carry one flat markup: every
+# one of that venue's 54 prices divided by 1.4 gave a menu-style price (8.99, 14.99, 18.99) while the prices as read did not.
+# This only measures it, for the menu log; nothing is rescaled or rejected on it.
+MARKUP_FACTORS = (1.4,)
+MARKUP_MIN_PRICES = 10
+MARKUP_SHARE = 0.8
+_MENU_ENDINGS = {0, 49, 50, 95, 99}
+
+def _menu_style(x):
+    return round(x * 100) % 100 in _MENU_ENDINGS
+
+def markup_suspect(pricing, factors=MARKUP_FACTORS):
+    """(factor, share) when at least MARKUP_SHARE of the prices in the category lists look like menu prices only after
+    dividing by one of factors, and fewer than half do as read; else None. Pure measurement for the menu log."""
+    vals = [x for k in (pricing or {}) for x in (pricing[k] or []) if isinstance(x, (int, float)) and x > 0]
+    if len(vals) < MARKUP_MIN_PRICES:
+        return None
+    if sum(_menu_style(x) for x in vals) / len(vals) >= 0.5:
+        return None
+    for f in factors:
+        share = sum(abs(x / f * 100 - round(x / f * 100)) < 0.7 and _menu_style(x / f) for x in vals) / len(vals)
+        if share >= MARKUP_SHARE:
+            return f, round(share, 2)
+    return None
