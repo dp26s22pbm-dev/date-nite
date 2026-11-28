@@ -174,7 +174,7 @@ jobs:
             git reset --hard origin/main
             git clean -fdq venue-review pending-venues
             python triage.py apply
-            git add -A venues.json excluded-venues.json grid/grid.json pending-venues 2>/dev/null || true
+            for p in venues.json excluded-venues.json grid/grid.json pending-venues; do git add -A -- "$p" 2>/dev/null || true; done  # one at a time: a missing path makes a combined git add stage nothing
             if git diff --cached --quiet; then done=1; break; fi
             git commit -m "Add approved venues (daily search #${ISSUE_NUMBER})"
             push_out=$(git push origin HEAD:main 2>&1) && { done=1; break; }
