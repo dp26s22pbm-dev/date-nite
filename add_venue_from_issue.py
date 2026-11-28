@@ -562,6 +562,9 @@ def fetch_pricing_via_web_search(venue_name, city, website=""):
         print("Read the venue's Yelp menu page instead of using search estimates.")
         web_search_menu_source = "the venue's Yelp menu page"
         search_sources.clear()
+        if website and not yelp_pricing.get("drinks"):
+            # Yelp menus listed no drinks in 12 of 12 log records by Nov 28; the restaurant's own drinks page may have them
+            yelp_pricing = merge_drinks_page(yelp_pricing, website, website, None, set(), after="after_yelp")
         return yelp_pricing
     if claude_pricing and sources:
         search_sources[:] = sources
@@ -1530,7 +1533,7 @@ def drink_page_links(page, base_url, hosts):
         found.setdefault(url, min(ranks))
     return [u for u, _ in sorted(found.items(), key=lambda c: c[1])]
 
-def merge_drinks_page(pricing, site, base_url, page_html, tried_keys):
+def merge_drinks_page(pricing, site, base_url, page_html, tried_keys, after=None):
     """When the menu that gave the mains priced no drinks, read one drinks page the site links to and add its drink prices.
     About two menus in three list no drinks and get a stand-in price (the larger of $8 and half the casual main), and a
     drink counts twice in the total. Entourage's BAR pdf and Sawa's /cocktails page are examples the old steps never read.
@@ -1538,6 +1541,7 @@ def merge_drinks_page(pricing, site, base_url, page_html, tried_keys):
     A web page is read only when it has at least 3 price-like numbers (no Gemini call is spent on a drinks page without
     prices); a PDF or picture has no text to count, so it is read as it is. Only the drinks come from the page, and only
     prices up to the drink ceiling (a wine list's bottles run to $200). Needs two drink prices, as clean_pricing does.
+    after is a detail for the log steps ("after_yelp" when the mains came from Yelp, not the site).
     Returns the pricing, with the drinks added when the page gave them."""
     if not pricing or pricing.get("drinks") or gemini_cap_hit or gemini_run_budget_hit:
         return pricing
@@ -1557,7 +1561,7 @@ def merge_drinks_page(pricing, site, base_url, page_html, tried_keys):
         elif got and (not got[1] or re.search(r"text|html|xml|json", got[1], re.I)):
             text = html_to_text(got[0].decode("utf-8", "ignore"))
             if price_count(text) < 3:
-                menu_log.step("page", "drinks_page_no_prices", url=u, n=price_count(text))
+                menu_log.step("page", "drinks_page_no_prices", url=u, n=price_count(text), detail=after)
                 continue
             found = pricing_from_menu_text(text, require_main=False, where="page_html", url=u)
         else:
@@ -1565,9 +1569,9 @@ def merge_drinks_page(pricing, site, base_url, page_html, tried_keys):
         drinks = [d for d in ((found or {}).get("drinks") or []) if d <= PRICE_CEILINGS["drink"]]
         if len(drinks) >= 2:
             print(f"Drink prices from {u}: {sorted(drinks)}")
-            menu_log.step("page", "drinks_page_merged", url=u, n=len(drinks))
+            menu_log.step("page", "drinks_page_merged", url=u, n=len(drinks), detail=after)
             return {**pricing, "drinks": drinks}
-        menu_log.step("page", "drinks_page_no_drinks", url=u, n=len(drinks))
+        menu_log.step("page", "drinks_page_no_drinks", url=u, n=len(drinks), detail=after)
     return pricing
 
 # Query parameters a server adds when it sends a missing page to its home page (ASP.NET: /?aspxerrorpath=/menu). The page is
@@ -2573,8 +2577,10 @@ def main():
     # The menu log: what was read, from where, and what the importer had to invent. See menu_log.py.
     found_prices = bool(pricing and pricing.get("casualMains"))
     from_search = str(pricing_source).startswith("a web search")
+    # Drinks stay out of defaulted (see above), so a stand-in drink is logged on its own to keep it visible in the report
+    drink_was_guessed = (not pricing.get("drinks") and "drink" not in overrides) if found_prices else None
     menu_log.finish(("web_search_only" if from_search else ("menu_read_partial" if defaulted else "menu_read")) if found_prices else "none",
-                    source=pricing_source, defaulted=defaulted, pricing=pricing if found_prices else None,
+                    source=pricing_source, defaulted=defaulted, drink_guessed=drink_was_guessed, pricing=pricing if found_prices else None,
                     venue_id=entry["id"], category=category, needs_menu=needs_menu,
                     final={"app": app, "casualMain": casual_main, "premiumMain": premium_main, "drink": drink, "dessert": dessert},
                     claude_backup=claude_backup_result, claude_pages=claude_found_nothing_pages if claude_backup_result else None)
