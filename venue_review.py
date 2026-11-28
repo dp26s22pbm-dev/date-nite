@@ -116,16 +116,53 @@ def merge():
     with open(HELD_FILE, "w") as f:
         json.dump(held, f)
 
+def open_review_venues():
+    """[(issue number, venue)] for every open `venue-review` issue whose venue-data block can be read. [] when the issues
+    cannot be listed, so a lookup failure never stops a run (it only means a duplicate issue may be opened)."""
+    try:
+        out = gh("issue", "list", "--label", LABEL, "--state", "open", "--limit", "1000", "--json", "number,body")
+        issues_found = json.loads(out)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print(f"Could not list open review issues ({e}); duplicates are not checked.")
+        return []
+    found = []
+    for issue in issues_found:
+        try:
+            found.append((issue["number"], parse_issue_venue(issue.get("body"))))
+        except (SystemExit, ValueError, KeyError, TypeError):
+            continue
+    return found
+
 def issues():
+    """Open a review issue for each held venue, unless an open review issue already holds the same venue (see
+    triage.held_match). Then it comments on that issue instead of opening another."""
     if not os.path.exists(HELD_FILE):
         return
     with open(HELD_FILE) as f:
         held = json.load(f)
+    if not held:
+        return
+    import triage  # here, not at the top: triage imports this module
     pr_url = os.environ.get("PR_URL", f"pull request #{os.environ.get('PR_NUMBER', '?')}")
+    known = open_review_venues()
     for v in held:
-        gh("issue", "create", "--title", f"[Venue Review]: {v['name']}", "--label", LABEL,
-           "--body", issue_body(v, pr_url))
+        number = triage.held_match(v, known)
+        if number is not None:
+            try:
+                prices = ", ".join(f"{k} ${v[k]:g}" for k in ("app", "casualMain", "premiumMain", "drink", "dessert") if k in v)
+                gh("issue", "comment", str(number), "--body",
+                   f"Found again in {pr_url} and held again, so no new review issue was opened. The venue data above was "
+                   f"not changed. This search read: {prices or 'no prices'}.")
+            except (OSError, subprocess.SubprocessError) as e:
+                print(f"Could not comment on #{number} ({e}).")
+            print(f"{v['name']} already has open review issue #{number}; skipped.")
+            continue
+        url = gh("issue", "create", "--title", f"[Venue Review]: {v['name']}", "--label", LABEL,
+                 "--body", issue_body(v, pr_url)).strip()
         print(f"Opened a review issue for {v['name']}.")
+        m = re.search(r"/issues/(\d+)", url)
+        if m:
+            known.append((int(m.group(1)), v))  # two copies of one venue in the same run get one issue
 
 def approve():
     venue = parse_issue_venue(os.environ["ISSUE_BODY"])

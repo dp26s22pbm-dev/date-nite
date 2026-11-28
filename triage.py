@@ -145,8 +145,26 @@ def duplicate_of(venue, others):
     return None, False, None
 
 
-def classify(venues, records, on_map, max_approve=10):
-    """[(decision, [reasons])] for each venue, in order. `on_map` is every venue already saved or pending."""
+def held_match(venue, held):
+    """The issue number of the first open review issue in `held` ([(number, venue)]) that holds the same venue, else None.
+    The same venue is a similar name within WIDE_M, or the same website host within NEAR_M (Places can return one
+    restaurant under a slightly different name). Without coordinates, the same name in the same town counts."""
+    for number, other in held:
+        if venue.get("coords") and other.get("coords"):
+            d = distance_m(venue["coords"], other["coords"])
+            host = host_of(venue.get("website"))
+            if (d <= WIDE_M and similar_names(venue.get("name"), other.get("name"))) or \
+                    (d <= NEAR_M and bool(host) and host == host_of(other.get("website"))):
+                return number
+        elif (name_key(venue.get("name")) == name_key(other.get("name"))
+              and name_key(venue.get("city")) == name_key(other.get("city"))):
+            return number
+    return None
+
+
+def classify(venues, records, on_map, max_approve=10, held=()):
+    """[(decision, [reasons])] for each venue, in order. `on_map` is every venue already saved or pending; `held` is
+    [(issue number, venue)] for the open venue-review issues; a held venue already in one says so (it gets no new issue)."""
     results, approved_so_far = [], []
     for v in venues:
         dup, same_site, dist = duplicate_of(v, on_map)
@@ -167,6 +185,9 @@ def classify(venues, records, on_map, max_approve=10):
         if not reasons and len(approved_so_far) >= max_approve:
             reasons.append(f"already approved {max_approve} venues this run")
         if reasons:
+            number = held_match(v, held)
+            if number is not None:
+                reasons.append(f"already held for review in #{number}, so no new issue is opened")
             results.append(("hold", reasons))
         else:
             approved_so_far.append(v)
@@ -251,7 +272,8 @@ def decide():
         limit = int(os.environ.get("AUTO_APPROVE_MAX") or 10)
     except ValueError:
         limit = 10
-    decisions = classify(venues, local_records(), on_map, limit) if mode_name != "off" else [("hold", ["triage is off"]) for _ in venues]
+    held = venue_review.open_review_venues() if mode_name != "off" and venues else []
+    decisions = classify(venues, local_records(), on_map, limit, held) if mode_name != "off" else [("hold", ["triage is off"]) for _ in venues]
     searched = newly_searched(grid)
     if mode_name == "suggest":
         report = tick_report(report, decisions)
