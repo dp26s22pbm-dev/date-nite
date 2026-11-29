@@ -184,6 +184,11 @@ for (const item of eligible.slice(0, OUTREACH_LIMIT)) {
   item.recommendOutreach = 'Yes';
 }
 
+// Qualified but cut by the outreach cap: say so, so the Why text does not read like a Yes.
+for (const item of eligible.slice(OUTREACH_LIMIT)) {
+  item.whyRecommended = `Eligible but not recommended this run (outreach cap of ${OUTREACH_LIMIT} reached). ${item.whyRecommended || ''}`.trim();
+}
+
 for (const item of finalCases) {
   delete item._disqualified;
   delete item._profileFailed;
