@@ -635,6 +635,42 @@ TAB_PRICE_RE = re.compile(r"(?m)\S[^\n]*\t\d{1,3}(?:\.\d{2})?[ \t]*$")
 # number), which is why six are required and Gemini makes the final call on what is a price.
 LINE_PRICE_RE = re.compile(r"(?m)^[ \t]*\d{1,3}(?:\.\d{2})?[ \t]*$")
 MENU_TEXT_LIMIT = 60000
+# Words in a run that counts as a repeat in compact_repeats. Long enough that a shared phrase ("served with fries and
+# coleslaw") between two different dishes is not taken out with its prices.
+REPEAT_RUN_WORDS = 15
+
+def compact_repeats(text, run=REPEAT_RUN_WORDS):
+    """Text with repeated copies of passages taken out. Some menu pages print each dish card two or three times (desktop,
+    mobile and a popup copy): Karahi Boys' menu page (Nov 29) was 61,000 characters, Gemini read only the first 60,000 and
+    priced only its Speciality Dishes. The first copy of each card stays.
+    A passage is dropped when its first `run` words appeared earlier and it matches that earlier text word for word; the
+    drop ends at the last price in the match, so the name of the next dish (which can follow a repeated card the same way
+    it followed the first copy) is kept, and a description two dishes share is not dropped on its own."""
+    words = text.split()
+    if len(words) < run * 2:
+        return text
+    is_price = [bool(re.fullmatch(r"\$?\d{1,3}(?:\.\d{2})?[.,;)]?", w)) for w in words]
+    first = {}
+    out, i = [], 0
+    while i < len(words):
+        key = " ".join(words[i:i + run]) if i + run <= len(words) else None
+        j = first.get(key) if key else None
+        if j is not None:
+            length = 0
+            while i + length < len(words) and j + length < i and words[i + length] == words[j + length]:
+                length += 1
+            last_price = max((k for k in range(length) if is_price[i + k]), default=-1)
+            if last_price + 1 >= run:
+                for k in range(i, i + last_price + 1):
+                    if k + run <= len(words):
+                        first.setdefault(" ".join(words[k:k + run]), k)
+                i += last_price + 1
+                continue
+        if key:
+            first.setdefault(key, i)
+        out.append(words[i])
+        i += 1
+    return " ".join(out)
 
 def price_count(text):
     """How many price-like numbers the text has, by whichever price style it uses most."""
@@ -673,11 +709,15 @@ def clean_pricing(data, require_main=True):
         return out if out["casualMains"] else None
     return out if any(out.values()) else None
 
-def pricing_from_menu_text(text, require_main=True, where="pasted_text", url=None, partials=None):
+def pricing_from_menu_text(text, require_main=True, where="pasted_text", url=None, partials=None, min_prices=6):
     """Parse menu prices out of plain text (a pasted menu or a restaurant's menu page) with Gemini. With
     require_main=False a partial menu (desserts only, say) is returned with the other categories empty. When partials is a
     dict and the text has prices but no main course (a starters tab), those prices are saved in it under the page's url,
-    so the caller can merge them into the page that does have mains. Gemini is called once either way."""
+    so the caller can merge them into the page that does have mains. Gemini is called once either way.
+    min_prices is the fewest price-like numbers worth a Gemini call: 6 for a whole menu, PARTIAL_PAGE_MIN_PRICES for a
+    page read for one category only (Glen Prairie's dessert page has 4 desserts, Nov 29).
+    Text longer than MENU_TEXT_LIMIT has its repeated passages taken out first (compact_repeats; the log step gets
+    compacted = characters left) and gets text_cut = true in the log when it is still too long."""
     text = (text or "").strip()
     # where: "pasted_text", "page_html" (plain request) or "page_browser" (rendered), for the menu log
     seen = {"url": url, "chars": len(text), "platform": menu_log.platform_of(url or "", text) if url else None}
@@ -687,10 +727,16 @@ def pricing_from_menu_text(text, require_main=True, where="pasted_text", url=Non
         menu_log.step(where, "binary", **seen)
         return None
     prices = price_count(text)
-    if prices < 6:
+    if prices < min_prices:
         print("Menu text has too few prices to use.")
         menu_log.step(where, "too_few_prices", n=prices, **seen)
         return None
+    if len(text) > MENU_TEXT_LIMIT:
+        text = compact_repeats(text)
+        seen["compacted"] = len(text)
+        if len(text) > MENU_TEXT_LIMIT:
+            seen["text_cut"] = True
+            print(f"Menu text is {len(text)} characters after taking out repeats; Gemini reads the first {MENU_TEXT_LIMIT}.")
     try:
         response = client.models.generate_content(
             model="gemini-3.6-flash",
@@ -773,7 +819,11 @@ def is_guessed_menu_path(url):
     path = urllib.parse.urlparse(url).path.rstrip("/")
     return path in MENU_PATHS or path.endswith("/menu")
 
-def fetch_url(url, limit=2000000, with_url=False, guess=False):
+# Bytes read from one plain request. Some menu pages run past 2 MB of HTML (inline data, every dish card printed more than
+# once); a page that fills the cap is logged as fetch truncated.
+FETCH_LIMIT = 8000000
+
+def fetch_url(url, limit=FETCH_LIMIT, with_url=False, guess=False):
     """GET a page. Returns (bytes, content_type), or (bytes, content_type, final_url) with with_url, or None when it
     is blocked or fails. guess=True marks a made-up menu path, whose 404 or 410 just means the site has no such page
     and is logged as guess_404, which the report does not count as a failure."""
@@ -789,6 +839,8 @@ def fetch_url(url, limit=2000000, with_url=False, guess=False):
                 menu_log.step("fetch", f"http_{resp.status}", url=url)
                 return None
             data, ctype = resp.read(limit), resp.headers.get("Content-Type", "")
+            if len(data) >= limit:
+                menu_log.step("fetch", "truncated", url=url, n=len(data))
             return (data, ctype, resp.geturl()) if with_url else (data, ctype)
     except urllib.error.HTTPError as e:
         # 301 to 308 here means urllib gave up on a redirect loop, which a browser may follow
@@ -1563,9 +1615,9 @@ def _mostly_seen(pricing, other):
             hits += 1
     return hits / len(theirs) >= 0.8
 
-def read_page_pricing(url):
+def read_page_pricing(url, min_prices=6):
     """Prices on one menu page of any kind (HTML, rendered, PDF or image), with or without a main course, or None.
-    Plain request first, then a browser, the same order the main loop uses."""
+    Plain request first, then a browser, the same order the main loop uses. min_prices: see pricing_from_menu_text."""
     got = fetch_url(url, with_url=True)
     if got:
         mime = menu_file_mime(url, got[1])
@@ -1573,11 +1625,13 @@ def read_page_pricing(url):
             return clean_pricing(fetch_pdf_pricing(url, mime), require_main=False)
         if got[1] and not re.search(r"text|html|xml|json", got[1], re.I):
             return None
-        found = pricing_from_menu_text(html_to_text(got[0].decode("utf-8", "ignore")), require_main=False, where="page_html", url=url)
+        found = pricing_from_menu_text(html_to_text(got[0].decode("utf-8", "ignore")), require_main=False, where="page_html",
+                                       url=url, min_prices=min_prices)
         if found:
             return found
     rendered = render_page_text(url)
-    return pricing_from_menu_text(rendered, require_main=False, where="page_browser", url=url) if rendered else None
+    return (pricing_from_menu_text(rendered, require_main=False, where="page_browser", url=url, min_prices=min_prices)
+            if rendered else None)
 
 def merge_sibling_pages(pricing, candidates, base_url, tried_keys, labels=None):
     """Read up to SIBLING_LIMIT other pages the site links to and merge what they hold (Maurie's Table splits its menu over
@@ -1618,7 +1672,8 @@ def merge_sibling_pages(pricing, candidates, base_url, tried_keys, labels=None):
             continue  # nothing is missing and this is not a main-course page
         read += 1
         tried_keys.add(page_key(u))
-        found = read_page_pricing(u)
+        # A page named for a missing category (Desserts) may list only a few dishes
+        found = read_page_pricing(u, min_prices=PARTIAL_PAGE_MIN_PRICES if is_hinted(u) else 6)
         if found and not _mostly_seen(pricing, found):
             pricing = merge_partial_pricing(pricing, [found])
             merged += 1
@@ -1634,7 +1689,29 @@ DRINK_PAGE_RANK = {"cocktail": 0, "cocktails": 0, "drink": 1, "drinks": 1, "bar"
 # drink words inside other names (a wine dinner, a bar mat photo, "Order" buttons that carry a Toast address)
 DRINK_PAGE_SKIP_WORDS = ("event", "dinner", "club", "market", "shop", "store", "reward", "gift", "career", "job", "catering",
                          "private", "party", "happy", "social", "special", "reserv", "order", "tasting", "pairing", "dessert", "kids")
-DRINK_PAGE_LIMIT = 1
+# Gemini reads per venue on drinks pages (a page's text or its menu picture), and drinks pages fetched in all. A page with no
+# prices in its text costs no Gemini call, so a second page is still tried: Glen Prairie's cocktail and beer lists (Nov 29)
+# are pictures only, and the wine list after them is text with glass prices.
+DRINK_PAGE_LIMIT = 2
+DRINK_PAGE_FETCH_LIMIT = 4
+
+def drink_images_from_page(page, base_url):
+    """Menu pictures on a drinks page: images whose file name or alt text says menu or names a drink (cocktail, wine, beer
+    ...). Glen Prairie's cocktail page is one CLASSICSSEASONALBEER_MENU_3.png. Returns image URLs, best first."""
+    page = re.sub(r"(?is)<script\b.*?</script>", "", page)
+    found = []
+    for tag in IMG_TAG_RE.findall(page):
+        alt = (IMG_ALT_RE.search(tag) or [None, ""])[1]
+        for src in IMG_ATTR_RE.findall(tag):
+            url = urllib.parse.urljoin(base_url, unescape(src).split("#")[0])
+            p = urllib.parse.urlparse(url)
+            name = (urllib.parse.unquote(p.path) + " " + alt).lower()
+            words = set(re.sub(r"[^a-z]+", " ", name).split())
+            if (p.scheme in ("http", "https") and os.path.splitext(p.path.lower())[1] in IMAGE_TYPES
+                    and ("menu" in name or words & set(DRINK_PAGE_RANK) or any(w in name for w in ("cocktail", "wine", "beer")))
+                    and not any(w in name for w in ("logo", "icon", "favicon"))):
+                found.append(url)
+    return list(dict.fromkeys(found))[:2]
 
 def drink_page_links(page, base_url, hosts):
     """Links on a page to a drinks, cocktail, bar or wine-and-beer page, best first. Same site or a PDF only: ordering
@@ -1663,12 +1740,14 @@ def drink_page_links(page, base_url, hosts):
     return [u for u, _ in sorted(found.items(), key=lambda c: c[1])]
 
 def merge_drinks_page(pricing, site, base_url, page_html, tried_keys, after=None):
-    """When the menu that gave the mains priced no drinks, read one drinks page the site links to and add its drink prices.
+    """When the menu that gave the mains priced no drinks, read a drinks page the site links to and add its drink prices.
     About two menus in three list no drinks and get a stand-in price (the larger of $8 and half the casual main), and a
     drink counts twice in the total. Entourage's BAR pdf and Sawa's /cocktails page are examples the old steps never read.
 
-    A web page is read only when it has at least 3 price-like numbers (no Gemini call is spent on a drinks page without
-    prices); a PDF or picture has no text to count, so it is read as it is. Only the drinks come from the page, and only
+    Pages are tried best first (cocktails, then drinks and bar, then wine and beer), up to DRINK_PAGE_FETCH_LIMIT pages and
+    DRINK_PAGE_LIMIT Gemini reads. A web page's text is read when it has at least 3 price-like numbers; one with fewer has
+    its first drink menu picture read instead (drink_images_from_page), or is passed over at no Gemini cost. A PDF or
+    picture link has no text to count, so it is read as it is. Only the drinks come from the page, and only
     prices up to the drink ceiling (a wine list's bottles run to $200). Needs two drink prices, as clean_pricing does.
     after is a detail for the log steps ("after_yelp" when the mains came from Yelp, not the site).
     Returns the pricing, with the drinks added when the page gave them."""
@@ -1680,27 +1759,48 @@ def merge_drinks_page(pricing, site, base_url, page_html, tried_keys, after=None
     for page, final in ((page_html, base_url), (home[0], home[1]) if home else (None, None)):
         if page:
             links += [u for u in drink_page_links(page, final, hosts | {_host(final)}) if u not in links]
-    links = [u for u in links if page_key(u) not in tried_keys][:DRINK_PAGE_LIMIT]
+    links = [u for u in links if page_key(u) not in tried_keys][:DRINK_PAGE_FETCH_LIMIT]
+    if not links:
+        menu_log.step("page", "drinks_page_none_linked", url=site, detail=after)
+        return pricing
+    reads = 0
     for u in links:
+        if reads >= DRINK_PAGE_LIMIT or gemini_cap_hit or gemini_run_budget_hit:
+            break
         tried_keys.add(page_key(u))
         got = fetch_url(u, with_url=True)
         mime = menu_file_mime(u, got[1]) if got else None
+        picture = None
         if got and mime:
+            reads += 1
             found = clean_pricing(fetch_pdf_pricing(u, mime), require_main=False)
         elif got and (not got[1] or re.search(r"text|html|xml|json", got[1], re.I)):
-            text = html_to_text(got[0].decode("utf-8", "ignore"))
-            if price_count(text) < 3:
-                menu_log.step("page", "drinks_page_no_prices", url=u, n=price_count(text), detail=after)
-                continue
-            found = pricing_from_menu_text(text, require_main=False, where="page_html", url=u)
+            html = got[0].decode("utf-8", "ignore")
+            text = html_to_text(html)
+            if price_count(text) >= PARTIAL_PAGE_MIN_PRICES:
+                reads += 1
+                found = pricing_from_menu_text(text, require_main=False, where="page_html", url=u,
+                                               min_prices=PARTIAL_PAGE_MIN_PRICES)
+            else:
+                # The list may be a picture on the page (Glen Prairie's cocktails and beers); read the first one
+                pictures = drink_images_from_page(html, got[2] if len(got) > 2 else u)
+                menu_log.step("page", "drinks_page_no_prices", url=u, n=price_count(text), detail=after,
+                              pictures=len(pictures))
+                if not pictures:
+                    continue
+                picture = pictures[0]
+                reads += 1
+                found = clean_pricing(fetch_pdf_pricing(picture, menu_file_mime(picture)), require_main=False)
         else:
             continue
         drinks = [d for d in ((found or {}).get("drinks") or []) if d <= PRICE_CEILINGS["drink"]]
         if len(drinks) >= 2:
-            print(f"Drink prices from {u}: {sorted(drinks)}")
-            menu_log.step("page", "drinks_page_merged", url=u, n=len(drinks), detail=after)
+            print(f"Drink prices from {picture or u}: {sorted(drinks)}")
+            menu_log.step("page", "drinks_page_merged", url=u, n=len(drinks), detail=after,
+                          **({"picture": picture} if picture else {}))
             return {**pricing, "drinks": drinks}
-        menu_log.step("page", "drinks_page_no_drinks", url=u, n=len(drinks), detail=after)
+        menu_log.step("page", "drinks_page_no_drinks", url=u, n=len(drinks), detail=after,
+                      **({"picture": picture} if picture else {}))
     return pricing
 
 # Query parameters a server adds when it sends a missing page to its home page (ASP.NET: /?aspxerrorpath=/menu). The page is
