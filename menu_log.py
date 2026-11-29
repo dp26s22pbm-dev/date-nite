@@ -31,6 +31,9 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
     pasted_text   binary | too_few_prices | gemini_error | no_casual_main | ok
     page_html     too_few_prices | gemini_error | no_casual_main | ok        (a page read with a plain request)
     page_browser  too_few_prices | gemini_error | no_casual_main | ok        (a page read with a headless browser)
+                  On these text steps: compacted = characters left after repeated passages were taken out of a text over
+                  60,000 characters (compact_repeats); text_cut = true when it was still over 60,000 and Gemini read only the
+                  first 60,000. A page read for one category (a Desserts page, a drinks page) needs 3 prices, not 6.
     page_screenshot ok | no_casual_main | no_prices | gemini_error | failed (screenshots of a page whose text gave too
                   few prices, read as a picture after every text read on the site failed; tiles = how many screenshots;
                   the site_pages ok step that follows has detail "screenshot")
@@ -41,6 +44,7 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   text taken, n = dollar prices seen; it is followed by the result of reading that text. no_menu_tab = the listing has none.
                   limited_view = Google served the signed-out listing, which has no Menu tab. The step runs only when MAPS_MENU=1)
     fetch         http_<code> | guess_404 | bot_challenge | tls_failed | connection_failed | fetch_error | skipped_tls_host | not_a_page
+                  | truncated (the page filled the download cap, FETCH_LIMIT, 8 MB; what was read is still used; n = bytes)
     browser       unavailable | limit | failed | bot_challenge | ok   (bot_challenge with detail "same_short_page" = the host refused a
                   plain request and the browser drew the same short page for two different pages of it)
     pdf           download_or_parse_error | no_prices | no_casual_main | too_few_prices | ok  (PDF or image menus.
@@ -54,10 +58,12 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   functions/restaurant.php call, n = categories read, pages = categories on the page;
                   sibling_pages_merged = the page with the mains had no appetizers or desserts, so up to 3 other linked menu pages were
                   read; n = pages merged, pages = pages read;
-                  drinks_page_merged | drinks_page_no_prices | drinks_page_no_drinks = the menu that gave the mains priced no
-                  drinks, so one drinks, cocktail, bar or wine-and-beer page the site links to was tried: merged = its drink prices
-                  were added (n = prices kept, at most the drink ceiling), no_prices = a web page with fewer than 3 price-like
-                  numbers, not sent to Gemini (n = numbers found), no_drinks = read but fewer than 2 usable drink prices;
+                  drinks_page_merged | drinks_page_no_prices | drinks_page_no_drinks | drinks_page_none_linked = the menu that
+                  gave the mains priced no drinks, so the drinks, cocktail, bar or wine-and-beer pages the site links to were
+                  tried, best first (up to 4 pages, 2 Gemini reads): merged = its drink prices were added (n = prices kept, at
+                  most the drink ceiling), no_prices = a web page with fewer than 3 price-like numbers in its text (n = numbers
+                  found, pictures = drink menu pictures on it; the first is read and its result follows with picture = its url),
+                  no_drinks = read but fewer than 2 usable drink prices, none_linked = the site links no drinks page;
                   detail "after_yelp" = tried on the restaurant's own site after its Yelp menu priced no drinks;
                   duplicate_page = a URL
                   skipped because it is the same page as one already read: another spelling of the address, a redirect to a page
