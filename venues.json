@@ -4803,5 +4803,24 @@
     "dessert": 8.0,
     "tierColor": "#eab308",
     "lastUpdated": "2026-11-29"
+  },
+  {
+    "id": 263,
+    "name": "Roadhouse 38",
+    "category": "Southern Cuisine",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "http://www.iloveroadhouse.com/",
+    "coords": [
+      -88.021672,
+      41.859432
+    ],
+    "app": 7.0,
+    "casualMain": 10.0,
+    "premiumMain": 16.0,
+    "drink": 6.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-11-29"
   }
 ]
