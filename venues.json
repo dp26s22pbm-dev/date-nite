@@ -3325,7 +3325,11 @@
     "drink": 12.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-04"
+    "lastUpdated": "2026-11-04",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 184,
@@ -3344,7 +3348,11 @@
     "drink": 16.25,
     "dessert": 8.0,
     "tierColor": "#f97316",
-    "lastUpdated": "2026-11-04"
+    "lastUpdated": "2026-11-04",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 185,
@@ -3497,7 +3505,10 @@
     "drink": 9.0,
     "dessert": 12.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-05"
+    "lastUpdated": "2026-11-05",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 194,
@@ -3535,7 +3546,11 @@
     "drink": 16.0,
     "dessert": 8.0,
     "tierColor": "#f97316",
-    "lastUpdated": "2026-11-06"
+    "lastUpdated": "2026-11-06",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 196,
@@ -3554,7 +3569,10 @@
     "drink": 9.9,
     "dessert": 7.7,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-06"
+    "lastUpdated": "2026-11-06",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 197,
@@ -3573,7 +3591,10 @@
     "drink": 13.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-06"
+    "lastUpdated": "2026-11-06",
+    "placeholders": {
+      "dessert": "not_on_menu"
+    }
   },
   {
     "id": 198,
@@ -3592,7 +3613,10 @@
     "drink": 9.0,
     "dessert": 5.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-06"
+    "lastUpdated": "2026-11-06",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 199,
@@ -3630,7 +3654,10 @@
     "drink": 8.0,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-06"
+    "lastUpdated": "2026-11-06",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 201,
@@ -3725,7 +3752,10 @@
     "drink": 12.99,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "dessert": "not_on_menu"
+    }
   },
   {
     "id": 207,
@@ -3762,7 +3792,10 @@
     "drink": 10.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "dessert": "not_on_menu"
+    }
   },
   {
     "id": 209,
@@ -3781,7 +3814,12 @@
     "drink": 9.5,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "app": "not_on_menu",
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 210,
@@ -3800,7 +3838,11 @@
     "drink": 8.0,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 211,
@@ -3839,7 +3881,11 @@
     "drink": 8.25,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 213,
@@ -3858,7 +3904,10 @@
     "drink": 12.49,
     "dessert": 7.99,
     "tierColor": "#f97316",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 214,
@@ -3877,7 +3926,11 @@
     "drink": 9.5,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-07"
+    "lastUpdated": "2026-11-07",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 215,
@@ -3896,7 +3949,10 @@
     "drink": 8.0,
     "dessert": 4.99,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-08"
+    "lastUpdated": "2026-11-08",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 216,
@@ -3934,7 +3990,10 @@
     "drink": 8.0,
     "dessert": 6.99,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-08"
+    "lastUpdated": "2026-11-08",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 218,
@@ -3994,7 +4053,11 @@
     "drink": 10.47,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 221,
@@ -4013,7 +4076,11 @@
     "drink": 8.78,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 222,
@@ -4133,7 +4200,11 @@
     "drink": 13.5,
     "dessert": 8.0,
     "tierColor": "#f97316",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 228,
@@ -4151,7 +4222,11 @@
     "drink": 8.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 229,
@@ -4170,7 +4245,11 @@
     "drink": 10.97,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 230,
@@ -4189,7 +4268,11 @@
     "drink": 9.49,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-15"
+    "lastUpdated": "2026-11-15",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 231,
@@ -4322,7 +4405,10 @@
     "drink": 8.0,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-16"
+    "lastUpdated": "2026-11-16",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 238,
@@ -4360,7 +4446,10 @@
     "drink": 12.75,
     "dessert": 8.5,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-16"
+    "lastUpdated": "2026-11-16",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 240,
@@ -4379,7 +4468,10 @@
     "drink": 15.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-16"
+    "lastUpdated": "2026-11-16",
+    "placeholders": {
+      "dessert": "not_on_menu"
+    }
   },
   {
     "id": 241,
@@ -4417,7 +4509,11 @@
     "drink": 8.0,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 243,
@@ -4436,7 +4532,10 @@
     "drink": 13.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "dessert": "not_on_menu"
+    }
   },
   {
     "id": 244,
@@ -4493,7 +4592,10 @@
     "drink": 10.74,
     "dessert": 6.99,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 247,
@@ -4512,7 +4614,10 @@
     "drink": 9.06,
     "dessert": 7.99,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 248,
@@ -4531,7 +4636,10 @@
     "drink": 10.72,
     "dessert": 5.99,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 249,
@@ -4570,7 +4678,11 @@
     "drink": 8.75,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-22"
+    "lastUpdated": "2026-11-22",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 251,
@@ -4666,7 +4778,11 @@
     "drink": 12.25,
     "dessert": 8.0,
     "tierColor": "#f97316",
-    "lastUpdated": "2026-11-23"
+    "lastUpdated": "2026-11-23",
+    "placeholders": {
+      "dessert": "not_on_other_pages",
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 256,
@@ -4685,7 +4801,10 @@
     "drink": 11.5,
     "dessert": 7.75,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-26"
+    "lastUpdated": "2026-11-26",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 257,
@@ -4764,7 +4883,10 @@
     "drink": 10.47,
     "dessert": 6.95,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-27"
+    "lastUpdated": "2026-11-27",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 261,
@@ -4783,7 +4905,10 @@
     "drink": 11.97,
     "dessert": 7.95,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-27"
+    "lastUpdated": "2026-11-27",
+    "placeholders": {
+      "drink": "drinks_page_not_tried"
+    }
   },
   {
     "id": 262,
@@ -4802,7 +4927,11 @@
     "drink": 10.5,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-29"
+    "lastUpdated": "2026-11-29",
+    "placeholders": {
+      "dessert": "not_on_other_pages",
+      "drink": "drinks_page_unreadable"
+    }
   },
   {
     "id": 263,
@@ -4821,6 +4950,10 @@
     "drink": 6.0,
     "dessert": 8.0,
     "tierColor": "#22c55e",
-    "lastUpdated": "2026-11-29"
+    "lastUpdated": "2026-11-29",
+    "placeholders": {
+      "premiumMain": "not_on_menu",
+      "dessert": "not_on_menu"
+    }
   }
 ]
