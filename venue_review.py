@@ -277,6 +277,17 @@ def menu():
                     defaulted.append(label)
         premium, app, drink, dessert = values["premiumMain"], values["app"], values["drink"], values["dessert"]
         source = "your menu"
+        replaced = {venue_key for pricing_key, (venue_key, _, _) in stand_ins.items() if found(pricing_key) is not None}
+    if overrides:
+        replaced = set(overrides)
+    # Prices given in the comment are no longer placeholders; a new stand-in is one (see menu_log.placeholder_causes)
+    placeholders = {k: c for k, c in (venue.get("placeholders") or {}).items() if k not in replaced}
+    labels = {"premium main": "premiumMain", "appetizer": "app", "drink": "drink", "dessert": "dessert"}
+    placeholders.update({labels[l]: "not_on_menu" for l in defaulted if l in labels})
+    if placeholders:
+        venue["placeholders"] = placeholders
+    else:
+        venue.pop("placeholders", None)
 
     is_taco = pricing_rules.is_taco_place(venue.get("name", ""), venue.get("category", "")) \
         and pricing_rules.per_taco_prices(app, casual)

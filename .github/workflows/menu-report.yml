@@ -1,7 +1,8 @@
 name: Weekly Menu Import Report
 
 # Every Saturday morning: reads the menu-log branch, looks at the last 7 days of menu imports, and opens an issue that groups the
-# failures into patterns and recommends importer changes (see menu_report.py). Run it by hand from the Actions tab too.
+# failures into patterns and recommends importer changes (see menu_report.py). It also lists the placeholder prices on
+# the map by cause and the venues still held in venue-review issues, so both are dealt with in one batch a week. Run it by hand from the Actions tab too.
 on:
   schedule:
     - cron: "17 13 * * 6"
@@ -33,6 +34,8 @@ jobs:
       - name: Build the Report
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Lists the open venue-review issues for the "Held for a decision" section
+          GH_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days }}
         run: |
           python menu_report.py --days "${DAYS:-7}" --out weekly-report.md

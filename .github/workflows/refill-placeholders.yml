@@ -1,0 +1,101 @@
+name: Refill Placeholder Prices
+
+# Run by hand after an importer fix (see refill_placeholders.py). It first records placeholder prices for venues saved
+# before Nov 30 (from the menu log, no keys), then reads the menus of up to `limit` venues with placeholders again and
+# replaces only the placeholder fields the new read priced from the restaurant's own site. Real prices are never touched.
+# The weekly report's "Placeholder prices on the map" section names the causes; pass one as `cause` to refill the venues
+# a fix was meant for. Set `limit` to 0 to only record placeholders. Claude's web search and Yelp are not used (no
+# Anthropic key is given), since a refill keeps only prices from the restaurant's own menu.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Venues to read again (0 only records placeholders)
+        default: "10"
+      cause:
+        description: Only placeholders with this cause (for example drinks_page_unreadable); blank for any
+        default: ""
+      field:
+        description: Only this field (app, premiumMain, drink, dessert); blank for any
+        default: ""
+      venue:
+        description: One venue by name; blank for any
+        default: ""
+      run_budget_usd:
+        description: Stop calling Gemini once the run's estimated spend passes this
+        default: "1.00"
+
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Wait for earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/scripts/wait-for-earlier-runs.sh
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Read the menus again
+        if: inputs.limit != '0'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          LIMIT: ${{ inputs.limit }}
+          CAUSE: ${{ inputs.cause }}
+          FIELD: ${{ inputs.field }}
+          TARGET_VENUE: ${{ inputs.venue }}
+          RUN_BUDGET_USD: ${{ inputs.run_budget_usd }}
+        run: python refill_placeholders.py refill
+
+      # The patch is applied to a fresh main on each attempt, so a rejected push never reads a menu twice
+      - name: Apply and Push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5 6; do
+            python refill_placeholders.py apply || exit 1
+            git add venues.json
+            git commit -m "Refill placeholder prices (run ${{ github.run_id }})" || exit 0
+            git push && exit 0
+            echo "Push rejected (attempt $attempt); resetting to origin/main and applying again"
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          echo "Could not push after 6 attempts" >&2
+          exit 1
+
+      - name: Save the menu import log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python menu_log.py publish || true
+
+      - name: Save the Gemini usage log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python gemini_usage.py publish || true

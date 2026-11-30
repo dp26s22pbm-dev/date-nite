@@ -7,6 +7,7 @@ off main so it never triggers a site rebuild; the same arrangement as places_usa
 
     python menu_log.py report [--recent N] [--days D]
                                                problem sites, failure reasons and venues still without a menu
+    python menu_log.py placeholders            the venues on the map with placeholder prices, one JSON line per (field, cause)
     python menu_log.py export                  every record as JSON lines, for analysis elsewhere
 
 One record per venue per importer run:
@@ -18,8 +19,12 @@ One record per venue per importer run:
     outcome                             menu_read | menu_read_partial | web_search_only | none | reply_unreadable | incomplete
     source                              the source that supplied the prices (or the last one tried)
     defaulted                           categories filled with stand-in numbers (never "drink": see drink_guessed)
+    placeholders                        {field: cause} for each category filled with a stand-in (app, premiumMain, drink,
+                                        dessert; causes in PLACEHOLDER_CAUSES). The same dict is saved on the venue, so the
+                                        map can show those prices as estimates. Absent on records before Nov 30, where
+                                        record_placeholders works it out from defaulted, drink_guessed and the steps
     drink_guessed                       true when prices were read but none was a drink, so the drink is the stand-in (the
-                                        larger of $8 and half the casual main). Kept apart from defaulted so the outcome stays
+                                        larger of $8 and 0.7 times the casual main). Kept apart from defaulted so the outcome stays
                                         menu_read and triage.py still approves the venue; absent on records before Nov 28,
                                         where the report infers it from an empty drinks list
     pricing                             the category lists that were read, when there were any
@@ -429,6 +434,126 @@ def defaulted_summary(entries):
             "dessert_missing": counts.get("dessert", 0), "dessert_missing_venues": venues}
 
 
+# ---------------------------------------------------------------- placeholder prices
+
+# The venue fields a stand-in can fill (the casual main is always read: a venue without one gets no prices at all), the
+# category names the importer writes in `defaulted`, and the words for why each was a stand-in. The importer saves
+# {field: cause} on the venue as `placeholders` (see placeholder_causes); the map shows those prices as estimates, the
+# weekly report groups them, and refill_placeholders.py re-reads only those fields after an importer fix.
+PLACEHOLDER_FIELDS = {"app": "appetizer", "premiumMain": "premium main", "drink": "drink", "dessert": "dessert"}
+PLACEHOLDER_CAUSES = {
+    "apps_set_aside": "the appetizers read cost more than the casual mains, so they were set aside as misfiled entrees",
+    "not_on_menu": "the menu that was read lists none",
+    "not_on_other_pages": "the menu that was read lists none, and the site's other menu pages had none either",
+    "no_drinks_page": "the menu lists no drinks and the site links no drinks page",
+    "drinks_page_unreadable": "the site's drinks page had no prices that could be read",
+    "drinks_page_no_drinks": "the site's drinks page was read but gave no usable drink prices",
+    "drinks_page_not_tried": "the menu lists no drinks and no drinks page was tried",
+}
+
+
+def placeholder_causes(steps, defaulted=(), drink_guessed=False):
+    """{field: cause word} for each category filled with a stand-in, from the import's steps. defaulted holds the
+    importer's category names ("premium main", "appetizer", "dessert"); a guessed drink is passed apart, as the record
+    keeps it (see drink_guessed). Never raises."""
+    try:
+        results = {(s.get("step"), s.get("result")) for s in steps or []}
+        out = {}
+        labels = {label: key for key, label in PLACEHOLDER_FIELDS.items()}
+        for label in defaulted or ():
+            key = labels.get(label)
+            if not key:
+                continue
+            if key == "app" and ("prices", "apps_above_casual") in results:
+                out[key] = "apps_set_aside"
+            elif key in ("app", "dessert") and (("page", "sibling_pages_merged") in results
+                                                or ("page", "partial_pages_merged") in results):
+                out[key] = "not_on_other_pages"
+            else:
+                out[key] = "not_on_menu"
+        if drink_guessed:
+            for result, cause in (("drinks_page_no_drinks", "drinks_page_no_drinks"), ("drinks_page_no_prices", "drinks_page_unreadable"),
+                                  ("drinks_page_none_linked", "no_drinks_page")):
+                if ("page", result) in results:
+                    out["drink"] = cause
+                    break
+            else:
+                out["drink"] = "drinks_page_not_tried"
+        return out
+    except Exception:
+        return {}
+
+
+def current_steps():
+    """The steps logged so far for the venue being priced ([] outside start()/finish())."""
+    return list(_cur["steps"]) if _cur is not None else []
+
+
+def record_placeholders(entry):
+    """{field: cause} for a logged record: its saved placeholders, or for records written before they were saved, the
+    same answer worked out from defaulted, drink_guessed and the steps."""
+    if isinstance(entry.get("placeholders"), dict):
+        return entry["placeholders"]
+    if not entry.get("pricing"):
+        return {}
+    return placeholder_causes(entry.get("steps"), entry.get("defaulted"), drink_guessed(entry))
+
+
+def saved_placeholders(venue, record, final):
+    """{field: cause} for a venue on the map: its `placeholders` field, or for a venue saved before that field existed,
+    the ones its latest log record shows, while its saved prices still equal the ones logged (a venue fixed by hand has
+    none), its prices came from a menu and nobody pasted it (a pasted menu keeps saved values for what it lacks)."""
+    if isinstance(venue.get("placeholders"), dict):
+        return venue["placeholders"]
+    if venue.get("priceSource") or not record or not final or record.get("reply") or not still_estimates(venue, final):
+        return {}
+    if record.get("outcome") not in ("menu_read", "menu_read_partial"):
+        return {}
+    if source_kind(record.get("source")) in ("search", "paste", "other"):
+        return {}
+    return record_placeholders(record)
+
+
+def source_kind(source):
+    """A short word for where a record's prices came from, for grouping: site, pdf, gemini_site, yelp, maps, search, paste."""
+    s = str(source or "")
+    for prefix, kind in (("the menu PDF", "pdf"), ("the menu link", "link"), ("the menu on the restaurant's website", "site"),
+                         ("Gemini reading", "gemini_site"), ("the venue's Yelp", "yelp"), ("the Menu tab", "maps"),
+                         ("a web search", "search"), ("your pasted menu", "paste")):
+        if s.startswith(prefix):
+            return kind
+    return "other"
+
+
+def record_platform(entry):
+    return next((s["platform"] for s in entry.get("steps", []) if s.get("platform")), None)
+
+
+def placeholder_summary(entries, on_map):
+    """The venues on the map that still carry placeholder prices, grouped so a fix for one cause can be made in a batch.
+
+    on_map is {name key: venue} (load_map_venues); a venue's placeholders are saved_placeholders. Returns {"venues": n, "groups": [{field, cause, venues: [...]}], "platforms":
+    Counter of (field, platform)}; each venue row has name, host, platform, source and date."""
+    latest, finals = log_index(entries)
+    groups, platforms, count = defaultdict(list), Counter(), 0
+    for key, venue in (on_map or {}).items():
+        record = latest.get(key)
+        placeholders = saved_placeholders(venue, record, finals.get(key))
+        if not placeholders:
+            continue
+        count += 1
+        platform = record_platform(record) if record else None
+        row = {"venue": venue.get("name"), "host": host_of(venue.get("website")) or (record or {}).get("host"),
+               "platform": platform, "source": source_kind((record or {}).get("source")),
+               "date": venue.get("lastUpdated") or ((record or {}).get("t") or "")[:10]}
+        for field, cause in placeholders.items():
+            groups[(field, cause)].append(row)
+            platforms[(field, platform or "?")] += 1
+    rows = [{"field": f, "cause": c, "venues": sorted(v, key=lambda r: r["date"] or "", reverse=True)} for (f, c), v in groups.items()]
+    rows.sort(key=lambda g: -len(g["venues"]))
+    return {"venues": count, "groups": rows, "platforms": platforms}
+
+
 def blocked_sites(entries):
     """Hosts that answered the importer with a bot check (a bot_challenge step from the plain request, the browser or the
     site walk), newest first, one row per host: the venues, the first url turned away, how many imports hit it, the date it
@@ -483,6 +608,22 @@ def report(entries, recent=15):
         for v in gaps["dessert_missing_venues"][:15]:
             out.append(f"    {v['venue']}  {v['site'] or 'no website'}  [{v['platform'] or '?'}]  {v['outcome']}  {v['date']}")
 
+    on_map = load_map_venues()
+    held = placeholder_summary(entries, on_map)
+    out += ["", f"Placeholder prices on the map, venues imported in this period ({held['venues']}), grouped by cause, biggest group first. "
+                "Each group is one fix to make in the importer; refill_placeholders.py then re-reads only these fields"]
+    for g in held["groups"]:
+        label = PLACEHOLDER_FIELDS.get(g["field"], g["field"])
+        sites = Counter(r["platform"] or "?" for r in g["venues"])
+        out.append(f"  {label}: {g['cause']} ({PLACEHOLDER_CAUSES.get(g['cause'], g['cause'])}): {len(g['venues'])} venue(s); "
+                   "platforms " + ", ".join(f"{k} {n}" for k, n in sites.most_common()))
+        for r in g["venues"][:8]:
+            out.append(f"    {r['venue']}  {r['host'] or 'no website'}  [{r['platform'] or '?'}]  via {r['source']}  {r['date']}")
+        if len(g["venues"]) > 8:
+            out.append(f"    and {len(g['venues']) - 8} more")
+    if not held["groups"]:
+        out.append("  (none)")
+
     # A site is a problem when a fetch of it failed or when a venue on it ended without a full menu
     hosts = defaultdict(lambda: {"venues": set(), "reasons": Counter(), "problem_imports": 0, "imports": 0, "platform": Counter(), "last": ""})
     for e in entries:
@@ -534,7 +675,7 @@ def report(entries, recent=15):
     if not blocked:
         out.append("  (none)")
 
-    unresolved, fixed, off_map = classify_unresolved(entries, load_map_venues())
+    unresolved, fixed, off_map = classify_unresolved(entries, on_map)
     out += ["", f"Venues on the map still without a real menu ({len(unresolved)})"]
     for e in unresolved:
         issue = f"issue #{e['issue']}" if e.get("issue") else "no issue"
@@ -572,6 +713,10 @@ def main():
         if "--days" in sys.argv:
             entries = within_days(entries, int(sys.argv[sys.argv.index("--days") + 1]))
         print(report(entries, recent))
+    elif command == "placeholders":
+        summary = placeholder_summary(load_entries(), load_map_venues())
+        for g in summary["groups"]:
+            print(json.dumps({"field": g["field"], "cause": g["cause"], "venues": g["venues"]}, ensure_ascii=False))
     elif command == "blocked":
         for row in blocked_sites(load_entries()):
             print(json.dumps(row, ensure_ascii=False))
@@ -579,7 +724,7 @@ def main():
         for e in load_entries():
             print(json.dumps(e, ensure_ascii=False))
     else:
-        sys.exit("usage: menu_log.py [report [--recent N] | blocked | export | publish]")
+        sys.exit("usage: menu_log.py [report [--recent N] | blocked | placeholders | export | publish]")
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ jobs:
       AUTO_TRIAGE: ${{ vars.AUTO_TRIAGE }}
       AUTO_SPLIT: ${{ vars.AUTO_SPLIT }}
       AUTO_APPROVE_MAX: ${{ vars.AUTO_APPROVE_MAX }}
+      AUTO_APPROVE_PLACEHOLDERS: ${{ vars.AUTO_APPROVE_PLACEHOLDERS }}
 
     steps:
       - name: Checkout Repository

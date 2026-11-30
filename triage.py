@@ -8,10 +8,14 @@ nothing invented and nothing flagged. Deny is for a place that is plainly a venu
 is held, which is what happens today to a venue nobody ticked.
 
 Approve needs every one of:
-  - a menu-log record for the venue from this run, with outcome menu_read (all five categories read, none defaulted)
+  - a menu-log record for the venue from this run, with outcome menu_read (all five categories read, none defaulted), or
+    menu_read_partial where the only gaps are placeholder prices (see placeholder_problems): the casual mains were read
+    (at least MIN_CASUAL_READ of them) and at most MAX_PLACEHOLDERS of the other four categories are stand-ins. The venue
+    goes on the map with its `placeholders` field ({field: cause}), the map shows those prices as estimates, and the weekly
+    report groups them by cause so they are fixed in batches. AUTO_APPROVE_PLACEHOLDERS=off holds them as before
   - the prices came from the restaurant's own site, a menu link or a menu PDF (not a web search, the Maps Menu tab or an estimate)
-  - no price sanity warning (the venue has no reviewNotes), no `prices` note in the log (appetizers above the mains, a premium
-    tier that repeats the casual mains), no implausibly low site read, and no Gemini spending-cap or run-budget stop
+  - no price sanity warning (no reviewNotes other than the stand-in note), no premium tier that repeats the casual mains in
+    the log, no implausibly low site read, and no Gemini spending-cap or run-budget stop
   - a town and state
   - no venue within NEAR_M metres with a similar name or the same website, or within WIDE_M with the same website, on the map or among this run's other candidates
   - fewer than AUTO_APPROVE_MAX approvals already given in the run (the rest are held)
@@ -24,7 +28,12 @@ AUTO_TRIAGE (repository variable, read by daily-search.yml):
   apply    the daily run folds approved venues into main itself, adds denied ones to excluded-venues.json, opens a
            venue-review issue for each held venue, and posts the table on the run's issue so a decision can be undone
 
-Environment: AUTO_TRIAGE, AUTO_APPROVE_MAX (default 10), ISSUE_NUMBER, REPORT (add_cell.py's report), RUNNER_TEMP,
+Holds that placeholders cannot cover stay holds: prices from Yelp, a web search or the Maps Menu tab, sanity warnings
+(premium below casual, catering-sized prices, apps above the casual main once stand-ins are in), a premium tier that
+repeats the casual mains, possible duplicates, no town. Each still gets a venue-review issue; the weekly report lists the
+open ones together.
+
+Environment: AUTO_TRIAGE, AUTO_APPROVE_MAX (default 10), AUTO_APPROVE_PLACEHOLDERS (on unless "off"), ISSUE_NUMBER, REPORT (add_cell.py's report), RUNNER_TEMP,
 MENU_LOG (the run's menu log file; defaults the same way the importer's does).
 Outputs: mode, apply (true when the workflow should apply instead of opening a pull request), approved, denied, held."""
 import os
@@ -47,6 +56,10 @@ WIDE_M = 2000
 OWN_MENU_SOURCES = ("the menu on the restaurant's website", "Gemini reading the restaurant's own menu pages",
                     "the menu PDF", "the menu link")
 MODES = ("off", "suggest", "apply")
+MIN_CASUAL_READ = 3    # casual main prices a placeholder venue must have read from its menu
+MAX_PLACEHOLDERS = 3   # of app, premium main, drink and dessert; so at least one besides the casual main is real
+# The importer's flag for a stand-in (price_sanity_warnings); it is what placeholders record, so it holds nothing on its own
+STAND_IN_NOTE = "no menu price was found for the "
 
 
 def tmp(name):
@@ -102,19 +115,49 @@ def local_records(path=None):
     return records
 
 
+def placeholders_allowed():
+    return (os.environ.get("AUTO_APPROVE_PLACEHOLDERS") or "on").strip().lower() != "off"
+
+
+def placeholder_problems(record):
+    """Why a menu_read_partial record cannot go on the map with placeholder prices. [] when it can."""
+    placeholders = menu_log.record_placeholders(record)
+    casual = len((record.get("pricing") or {}).get("casualMains") or [])
+    problems = []
+    if not placeholders_allowed():
+        problems.append("stand-in prices were used for " + ", ".join(map(str, record.get("defaulted") or []))
+                        + " (AUTO_APPROVE_PLACEHOLDERS is off)")
+    if casual < MIN_CASUAL_READ:
+        problems.append(f"only {casual} casual main price(s) were read, fewer than {MIN_CASUAL_READ}")
+    if len(placeholders) > MAX_PLACEHOLDERS:
+        problems.append("only the casual main was read; every other price would be a stand-in")
+    return problems
+
+
+def placeholder_text(record):
+    """'placeholder dessert (the menu that was read lists none)'-style text for the approval reason, or ''."""
+    placeholders = menu_log.record_placeholders(record) if record else {}
+    return "; ".join(f"placeholder {menu_log.PLACEHOLDER_FIELDS.get(k, k)} ({menu_log.PLACEHOLDER_CAUSES.get(c, c)})"
+                     for k, c in placeholders.items())
+
+
 def record_problems(record):
-    """Reasons a menu-log record does not show a clean read of the restaurant's own menu. [] when it does."""
+    """Reasons a menu-log record does not show a read of the restaurant's own menu that can go on the map. [] when it does.
+    A partial read whose only gaps are placeholder prices passes (placeholder_problems)."""
     if record is None:
         return ["no menu-log record for this venue in this run"]
     problems = []
-    if record.get("outcome") != "menu_read":
-        problems.append(f"the menu read ended as {record.get('outcome') or 'unknown'}, not a full read")
-    if record.get("defaulted"):
-        problems.append("stand-in prices were used for " + ", ".join(map(str, record["defaulted"])))
+    outcome = record.get("outcome")
+    if outcome == "menu_read_partial":
+        problems += placeholder_problems(record)
+    elif outcome != "menu_read":
+        problems.append(f"the menu read ended as {outcome or 'unknown'}, not a full read")
     source = str(record.get("source") or "")
     if not source.startswith(OWN_MENU_SOURCES):
         problems.append(f"prices came from {source or 'an unknown source'}, not the restaurant's own menu")
     for s in record.get("steps") or []:
+        if s.get("step") == "prices" and s.get("result") == "apps_above_casual":
+            continue  # the appetizers were set aside and a stand-in used: a placeholder, recorded as apps_set_aside
         if s.get("step") == "prices":
             problems.append(f"price check noted {s.get('result')}")
         elif s.get("step") == "site_pages" and s.get("result") == "implausibly_low":
@@ -171,9 +214,9 @@ def classify(venues, records, on_map, max_approve=10, held=()):
         if dup is not None and same_site:
             results.append(("deny", [f"same website and {round(dist)} m from {dup['name']}, which is already on the map"]))
             continue
-        reasons = record_problems(records.get(name_key(v.get("name"))))
-        if v.get("reviewNotes"):
-            reasons += [f"flagged: {n}" for n in v["reviewNotes"]]
+        record = records.get(name_key(v.get("name")))
+        reasons = record_problems(record)
+        reasons += [f"flagged: {n}" for n in v.get("reviewNotes") or [] if not str(n).lower().startswith(STAND_IN_NOTE)]
         if not (v.get("city") and v.get("state")):
             reasons.append("no town or state")
         if dup is not None:
@@ -191,7 +234,11 @@ def classify(venues, records, on_map, max_approve=10, held=()):
             results.append(("hold", reasons))
         else:
             approved_so_far.append(v)
-            results.append(("approve", ["prices read from the restaurant's own menu, nothing flagged, no duplicate nearby"]))
+            why = ["prices read from the restaurant's own menu, nothing flagged, no duplicate nearby"]
+            placeholders = placeholder_text(record)
+            if placeholders:
+                why.append(placeholders + "; shown on the map as estimates and listed in the weekly report")
+            results.append(("approve", why))
     return results
 
 

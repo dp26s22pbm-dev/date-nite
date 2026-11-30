@@ -751,6 +751,11 @@ def pricing_from_menu_text(text, require_main=True, where="pasted_text", url=Non
             if partial and sum(len(v) for v in partial.values()) >= PARTIAL_PAGE_MIN_PRICES:
                 partials[url] = partial  # the browser's text of the same page replaces the plain request's
         menu_log.step(where, "ok" if pricing else "no_casual_main", n=prices, **seen)
+        currency = pricing_rules.foreign_currency(text) if pricing else None
+        if currency:
+            # Held by triage.py (a `prices` note): the map is priced in US dollars. Karahi Boys, Nov 29, was the case in mind
+            print(f"Menu text shows prices in {currency}; the venue is held for a look.")
+            menu_log.step("prices", "foreign_currency", url=url, detail=currency)
         return pricing
     except Exception as e:
         print(f"Menu text parse error: {e}")
@@ -1741,7 +1746,7 @@ def drink_page_links(page, base_url, hosts):
 
 def merge_drinks_page(pricing, site, base_url, page_html, tried_keys, after=None):
     """When the menu that gave the mains priced no drinks, read a drinks page the site links to and add its drink prices.
-    About two menus in three list no drinks and get a stand-in price (the larger of $8 and half the casual main), and a
+    About two menus in three list no drinks and get a stand-in price (the larger of $8 and 0.7 times the casual main), and a
     drink counts twice in the total. Entourage's BAR pdf and Sawa's /cocktails page are examples the old steps never read.
 
     Pages are tried best first (cocktails, then drinks and bar, then wine and beer), up to DRINK_PAGE_FETCH_LIMIT pages and
@@ -2707,6 +2712,16 @@ def main():
     else:
         print("WARNING: no town found from the coordinates or any address; the popup will have no Google Maps link until one is added.")
 
+    # Categories filled with a stand-in, and why ({field: cause}, see menu_log.placeholder_causes). Saved on the venue so
+    # the map shows those prices as estimates and refill_placeholders.py can re-read just those fields after a fix. A web
+    # search estimate is a guess throughout, so it gets none (needs_menu covers it).
+    found_prices = bool(pricing and pricing.get("casualMains"))
+    from_search = str(pricing_source).startswith("a web search")
+    # Drinks stay out of defaulted (see above), so a stand-in drink is logged on its own to keep it visible in the report
+    drink_was_guessed = (not pricing.get("drinks") and "drink" not in overrides) if found_prices else None
+    placeholders = (menu_log.placeholder_causes(menu_log.current_steps(), defaulted, drink_was_guessed)
+                    if found_prices and not from_search else {})
+
     # Overwrite if restaurant already exists, else append
     entry = {
         "id": venues[existing_idx].get("id", next_id) if existing_idx is not None else next_id,
@@ -2726,6 +2741,7 @@ def main():
         # The popup shows this as "Updated <date>": the day these prices were written (Edit Venue and the refresh set it the same way)
         "lastUpdated": datetime.date.today().isoformat(),
         **({"isTaco": True} if is_taco else {}),
+        **({"placeholders": placeholders} if placeholders else {}),
         # Prices typed into a reply are protected from the weekly search refresh, as Edit Venue's overrides are
         **({"priceSource": "hand"} if reply_overrides else {})
     }
@@ -2737,6 +2753,8 @@ def main():
             print("Kept the venue's existing coordinates (the new ones were only approximate).")
         entry["name"] = previous["name"]  # keep the name as already saved (the link may spell it slightly differently)
         venues[existing_idx] = {**previous, **entry}  # keeps saved extras such as website and isTapas
+        if not placeholders:
+            venues[existing_idx].pop("placeholders", None)  # every price is from this read now
     else:
         venues.append(entry)
 
@@ -2817,12 +2835,9 @@ def main():
     if gemini_cap_hit:
         set_output("gemini_cap", "true")  # read by add_city.py so a skipped venue says why
     # The menu log: what was read, from where, and what the importer had to invent. See menu_log.py.
-    found_prices = bool(pricing and pricing.get("casualMains"))
-    from_search = str(pricing_source).startswith("a web search")
-    # Drinks stay out of defaulted (see above), so a stand-in drink is logged on its own to keep it visible in the report
-    drink_was_guessed = (not pricing.get("drinks") and "drink" not in overrides) if found_prices else None
     menu_log.finish(("web_search_only" if from_search else ("menu_read_partial" if defaulted else "menu_read")) if found_prices else "none",
-                    source=pricing_source, defaulted=defaulted, drink_guessed=drink_was_guessed, pricing=pricing if found_prices else None,
+                    source=pricing_source, defaulted=defaulted, drink_guessed=drink_was_guessed, placeholders=placeholders,
+                    pricing=pricing if found_prices else None,
                     venue_id=entry["id"], category=category, needs_menu=needs_menu,
                     final={"app": app, "casualMain": casual_main, "premiumMain": premium_main, "drink": drink, "dessert": dessert},
                     claude_backup=claude_backup_result, claude_pages=claude_found_nothing_pages if claude_backup_result else None)

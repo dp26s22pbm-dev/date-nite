@@ -18,6 +18,10 @@ COUNTER_MENU_PREMIUM_MAX = 14.0
 CHEAP_STAND_IN_DRINK = 3.50
 CHEAP_STAND_IN_DESSERT = 4.50
 
+# The stand-in drink as a share of the casual main. It was 0.5 until Nov 30; the 24 menus in the menu log that priced at
+# least two drinks next to their own casual mains had a median ratio of 0.71 (mean 0.84), so 0.5 ran each total about $5 low.
+DRINK_STAND_IN_RATIO = 0.7
+
 def stand_in_prices(casual):
     """Numbers saved for a category the menu did not price, from the price of one casual main: premium main, appetizer,
     drink, dessert. The one place these are set; the importer, the menu-reply review and menu_prices.py all use it."""
@@ -25,7 +29,7 @@ def stand_in_prices(casual):
     return {
         "premiumMain": round(casual * 1.6, 2),
         "app": round(casual * 0.55, 2),
-        "drink": CHEAP_STAND_IN_DRINK if cheap else max(8.00, round(casual * 0.5, 2)),
+        "drink": CHEAP_STAND_IN_DRINK if cheap else max(8.00, round(casual * DRINK_STAND_IN_RATIO, 2)),
         "dessert": CHEAP_STAND_IN_DESSERT if cheap else 8.00,
     }
 
@@ -119,4 +123,21 @@ def markup_suspect(pricing, factors=MARKUP_FACTORS):
         share = sum(abs(x / f * 100 - round(x / f * 100)) < 0.7 and _menu_style(x / f) for x in vals) / len(vals)
         if share >= MARKUP_SHARE:
             return f, round(share, 2)
+    return None
+
+
+# Signs that a menu is priced in another currency (a chain's shared menu page for its Canadian stores, say). Only explicit
+# markers count: a bare "$" is read as US dollars, as it always was.
+FOREIGN_CURRENCY = (("CAD", re.compile(r"\bCAD\b|\bCDN\s?\$|\bC\$\s?\d|\bCA\$|canadian dollars?", re.I)),
+                    ("MXN", re.compile(r"\bMXN\b|pesos mexicanos", re.I)),
+                    ("EUR", re.compile(r"€\s?\d|\d\s?€")),
+                    ("GBP", re.compile(r"£\s?\d")))
+
+
+def foreign_currency(text):
+    """The currency code when menu text marks its prices in a currency other than US dollars at least twice, else None.
+    Twice, so one "we also take CAD" line or a single euro sign in a wine note does not count."""
+    for code, pattern in FOREIGN_CURRENCY:
+        if len(pattern.findall(text or "")) >= 2:
+            return code
     return None
