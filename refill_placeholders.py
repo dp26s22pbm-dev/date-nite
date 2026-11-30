@@ -174,6 +174,8 @@ def merge(old, new, record):
 
 def refill():
     venues = load_venues()
+    # Venues saved before placeholders were recorded are found the same way apply() records them, so the first run reads them too
+    backfill_placeholders(venues, menu_log.load_entries())
     rows = selected(venues)
     work_dir = tempfile.mkdtemp()
     patch, lines = {}, ["| Venue | Result |", "| --- | --- |"]
