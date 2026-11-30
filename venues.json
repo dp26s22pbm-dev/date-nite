@@ -4945,5 +4945,43 @@
       "premiumMain": "not_on_menu",
       "dessert": "not_on_menu"
     }
+  },
+  {
+    "id": 264,
+    "name": "Sebastian's Ale and Whiskey House (Lombard)",
+    "category": "Casual American",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "http://sebastianshouse.com/",
+    "coords": [
+      -87.99846,
+      41.860185
+    ],
+    "app": 13.0,
+    "casualMain": 20.0,
+    "premiumMain": 26.0,
+    "drink": 5.75,
+    "dessert": 8.0,
+    "tierColor": "#eab308",
+    "lastUpdated": "2026-11-30"
+  },
+  {
+    "id": 265,
+    "name": "Los Comales Lombard",
+    "category": "Mexican Cuisine",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "http://loscomaleslombard.com/",
+    "coords": [
+      -88.000534,
+      41.860172
+    ],
+    "app": 4.75,
+    "casualMain": 14.5,
+    "premiumMain": 18.99,
+    "drink": 12.5,
+    "dessert": 3.5,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-11-30"
   }
 ]
