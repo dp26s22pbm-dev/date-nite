@@ -604,6 +604,9 @@
     }
     .pop-row { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; font-variant-numeric: tabular-nums; }
     .pop-row-dots { flex: 1; border-bottom: 1px dotted #c3cbd3; opacity: 0.6; transform: translateY(-3px); }
+    /* A price the menu did not list (venue.placeholders): a typical stand-in, shown with a ~ and a tooltip */
+    .pop-est { cursor: help; }
+    .pop-est-mark { opacity: 0.7; margin-right: 1px; }
     /* The total sits on the right; a small note column on the left lines up with the bottom of the number */
     .pop-total { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 10px; }
     .pop-notes { font-size: 11.5px; line-height: 1.35; color: #c3cbd3; max-width: 9em; padding-bottom: 3px; }
@@ -3419,6 +3422,13 @@
         ? `<div class="pop-loc"><a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHtml(venue.name)} in Google Maps in a new tab">${escapeHtml(place)}</a></div>`
         : '';
 
+      // Prices the menu did not list are typical stand-ins (venue.placeholders, written by the importer)
+      const estimated = (venue.placeholders && typeof venue.placeholders === 'object') ? venue.placeholders : {};
+      const priceCell = (key, label, cost) => estimated[key]
+        ? `<span class="pop-est" title="Estimated: no ${label} prices were found on the menu, so a typical price is used"><span class="pop-est-mark">~</span>$${cost}</span>`
+        : `<span>$${cost}</span>`;
+      const anyEstimated = ['app', 'premiumMain', 'drink', 'dessert'].some((k) => estimated[k]);
+
       const html = `
         <div class="pop-header">
           <div class="pop-name">${nameHtml}</div>
@@ -3426,12 +3436,12 @@
           ${locHtml}
         </div>
         <div class="pop-paper">
-          <div class="pop-row"><span>Apps</span><span class="pop-row-dots"></span><span>$${appCost}</span></div>
+          <div class="pop-row"><span>Apps</span><span class="pop-row-dots"></span>${priceCell('app', 'appetizer', appCost)}</div>
           <div class="pop-row"><span>Casual</span><span class="pop-row-dots"></span><span>$${casCost}</span></div>
-          <div class="pop-row"><span>Prime</span><span class="pop-row-dots"></span><span>$${prmCost}</span></div>
-          <div class="pop-row"><span>Drinks</span><span class="pop-row-dots"></span><span>$${drkCost}</span></div>
-          <div class="pop-row"><span>Dessert</span><span class="pop-row-dots"></span><span>$${dstCost}</span></div>
-          <div class="pop-total" title="Estimated total including tip and tax">
+          <div class="pop-row"><span>Prime</span><span class="pop-row-dots"></span>${priceCell('premiumMain', 'premium main', prmCost)}</div>
+          <div class="pop-row"><span>Drinks</span><span class="pop-row-dots"></span>${priceCell('drink', 'drink', drkCost)}</div>
+          <div class="pop-row"><span>Dessert</span><span class="pop-row-dots"></span>${priceCell('dessert', 'dessert', dstCost)}</div>
+          <div class="pop-total" title="Estimated total including tip and tax${anyEstimated ? '. Prices marked ~ were not on the menu and are typical stand-ins' : ''}">
             <div class="pop-notes">incl. tip<br>and tax</div>
             <span class="pop-badge-val" data-total="${total}" style="color: ${getTierColor(total)}">$${total}</span>
           </div>

@@ -189,6 +189,8 @@ def apply_pricing_to_venue(v, pricing, source="search"):
     v["tierColor"] = calculate_tier_color(total_cost)
     v["lastUpdated"] = date.today().isoformat()
     v["priceSource"] = source
+    # Every price is from this refresh now, so the importer's placeholder record (menu_log.PLACEHOLDER_FIELDS) no longer applies
+    v.pop("placeholders", None)
     return True
 
 def select_venues(venues, target_venue, limit, skip_ids=()):

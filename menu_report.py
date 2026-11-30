@@ -94,11 +94,52 @@ def analyze(report_text, previous, failed):
         return None, f"{type(exc).__name__}: {str(exc)[:200]}"
 
 
+def held_section(entries):
+    """Markdown for the venues held in open venue-review issues: one line each with why, so they are decided together
+    instead of one email at a time. Placeholder prices alone no longer hold a venue (triage.py), so what is left here
+    needs a person: suspect prices, Yelp or search sources, possible duplicates. [] when none are open or they cannot be listed."""
+    import triage
+    import venue_review
+    held = venue_review.open_review_venues()
+    if not held:
+        return []
+    latest, _ = menu_log.log_index(entries)
+    lines = [f"## Held for a decision ({len(held)})", "",
+             "Add `approve-venue` or `deny-venue` on each issue, or close it to leave the venue off.", ""]
+    for number, venue in sorted(held):
+        record = latest.get(menu_log.name_key(venue.get("name")))
+        reasons = triage.record_problems(record) if record else ["no menu-log record"]
+        reasons += [n for n in venue.get("reviewNotes") or [] if not str(n).lower().startswith(triage.STAND_IN_NOTE)]
+        for s in (record or {}).get("steps", []):
+            if s.get("result") == "markup_suspect":
+                reasons.append(f"Yelp prices look marked up ({s.get('detail')})")
+        town = ", ".join(p for p in (venue.get("city"), venue.get("state")) if p)
+        lines.append(f"- #{number} {venue.get('name')} ({town or 'no town'}): " + ("; ".join(reasons) or "only placeholder prices, which no longer hold a venue: add `approve-venue`"))
+    return lines + [""]
+
+
+def placeholder_lines(entries):
+    """A short markdown table of the placeholder groups on the map, biggest first (the full list is in the numbers)."""
+    summary = menu_log.placeholder_summary(entries, menu_log.load_map_venues())
+    if not summary["groups"]:
+        return []
+    lines = [f"## Placeholder prices on the map ({summary['venues']} venues)", "",
+             "Each row is one gap to fix in the importer. After a fix, run Refill Placeholder Prices with that cause.", "",
+             "| Field | Cause | Venues | Platforms |", "| --- | --- | --- | --- |"]
+    for g in summary["groups"]:
+        sites = Counter(r["platform"] or "?" for r in g["venues"])
+        lines.append(f"| {menu_log.PLACEHOLDER_FIELDS.get(g['field'], g['field'])} | `{g['cause']}` "
+                     f"({menu_log.PLACEHOLDER_CAUSES.get(g['cause'], g['cause'])}) | {len(g['venues'])} | "
+                     + ", ".join(f"{k} {n}" for k, n in sites.most_common(4)) + " |")
+    return lines + [""]
+
+
 def build(entries, days=7):
     this_week = menu_log.within_days(entries, days)
     last_week = menu_log.within_days(entries, days, offset=days)
+    standing = placeholder_lines(entries) + held_section(entries)
     if not this_week:
-        return f"# Menu import report\n\nNo menu imports were logged in the last {days} days."
+        return "\n".join(["# Menu import report", "", f"No menu imports were logged in the last {days} days.", ""] + standing)
 
     report_text = menu_log.report(this_week)
     failed = [e for e in this_week if e.get("outcome") != "menu_read"]
@@ -109,7 +150,7 @@ def build(entries, days=7):
             f"**This week:** {len(this_week)} imports ({outcome_counts(this_week)})  ",
             f"**Week before:** {len(last_week)} imports ({previous})", ""]
     if not failed:
-        return "\n".join(head + ["Every import this week read a full menu. Nothing to fix."])
+        return "\n".join(head + ["Every import this week read a full menu. Nothing to fix.", ""] + standing)
 
     analysis, problem = analyze(report_text, previous, failed_lines)
     body = head
@@ -119,6 +160,7 @@ def build(entries, days=7):
         body += [f"_Pattern analysis was skipped ({problem}). The numbers are below._", ""]
     if len(failed) > MAX_VENUES:
         body += [f"_Analysis covered the latest {MAX_VENUES} of {len(failed)} failed imports._", ""]
+    body += standing
     body += ["<details><summary>Full numbers</summary>", "", "```", report_text, "```", "", "</details>"]
     return "\n".join(body)
 

@@ -105,6 +105,13 @@ def main():
     new.update(overrides)
     if overrides:
         sources.append("the prices you typed")
+    # A price read from the pasted menu or typed in is no longer a placeholder (see menu_log.PLACEHOLDER_FIELDS)
+    replaced = set(overrides) | (set(from_menu) if menu_text else set())
+    placeholders = {k: c for k, c in (venue.get("placeholders") or {}).items() if k not in replaced}
+    if placeholders:
+        venue["placeholders"] = placeholders
+    else:
+        venue.pop("placeholders", None)
 
     changes = [f"- **{LABELS[k]}:** {money(old[k])} → {money(new[k])}" for k in PRICE_KEYS if new[k] != old[k]]
     if new != old:
