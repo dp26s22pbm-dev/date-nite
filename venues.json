@@ -4784,5 +4784,24 @@
     "dessert": 7.95,
     "tierColor": "#eab308",
     "lastUpdated": "2026-11-27"
+  },
+  {
+    "id": 262,
+    "name": "Glen Prairie Local Flavor Fine Food & Drink",
+    "category": "New American",
+    "city": "Glen Ellyn",
+    "state": "IL",
+    "website": "http://www.glenprairie.com/",
+    "coords": [
+      -88.028474,
+      41.860311
+    ],
+    "app": 10.0,
+    "casualMain": 21.0,
+    "premiumMain": 34.0,
+    "drink": 10.5,
+    "dessert": 8.0,
+    "tierColor": "#eab308",
+    "lastUpdated": "2026-11-29"
   }
 ]
