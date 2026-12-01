@@ -538,6 +538,12 @@ def pricing_from_yelp_menu(venue_name, urls):
     suspect = pricing_rules.markup_suspect(pricing)
     if suspect:  # log only: look for a pattern across venues before acting on it
         menu_log.step("yelp_menu", "markup_suspect", url=url, detail=f"x{suspect[0]} share {suspect[1]}")
+    else:
+        fit = pricing_rules.markup_fit(pricing)  # a partial fit (Seoul Bites, Nov 30): log only
+        if fit:
+            menu_log.step("yelp_menu", "markup_fit", url=url, detail=f"x{fit[0]} share {fit[1]}")
+    if menu_log.own_site_blocked():
+        menu_log.step("yelp_menu", "blocked_site_source", url=url, detail="own_site_bot_challenge")
     return pricing
 
 def fetch_pricing_via_web_search(venue_name, city, website=""):
