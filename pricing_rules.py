@@ -104,6 +104,10 @@ def _median(values):
 # one of that venue's 54 prices divided by 1.4 gave a menu-style price (8.99, 14.99, 18.99) while the prices as read did not.
 # This only measures it, for the menu log; nothing is rescaled or rejected on it.
 MARKUP_FACTORS = (1.4,)
+# Seoul Bites (Nov 30): own site walled, Yelp prices where about half divided evenly by 1.3 and half did not, so no factor
+# reached MARKUP_SHARE. markup_fit reports the best factor in this range at any share, for the log and the report only.
+MARKUP_FIT_FACTORS = tuple(round(1.2 + 0.05 * i, 2) for i in range(7))  # 1.2 .. 1.5
+MARKUP_FIT_MIN_SHARE = 0.3
 MARKUP_MIN_PRICES = 10
 MARKUP_SHARE = 0.8
 _MENU_ENDINGS = {0, 49, 50, 95, 99}
@@ -124,6 +128,21 @@ def markup_suspect(pricing, factors=MARKUP_FACTORS):
         if share >= MARKUP_SHARE:
             return f, round(share, 2)
     return None
+
+
+def markup_fit(pricing, factors=MARKUP_FIT_FACTORS):
+    """(factor, share) for the factor in `factors` that turns the most prices into menu-style prices, even when no factor
+    reaches MARKUP_SHARE; None with fewer than MARKUP_MIN_PRICES prices or a best share under MARKUP_FIT_MIN_SHARE.
+    Pure measurement for the menu log and report; nothing is rescaled or rejected on it."""
+    vals = [x for k in (pricing or {}) for x in (pricing[k] or []) if isinstance(x, (int, float)) and x > 0]
+    if len(vals) < MARKUP_MIN_PRICES:
+        return None
+    best = None
+    for f in factors:
+        share = sum(abs(x / f * 100 - round(x / f * 100)) < 0.7 and _menu_style(x / f) for x in vals) / len(vals)
+        if best is None or share > best[1]:
+            best = (f, round(share, 2))
+    return best if best and best[1] >= MARKUP_FIT_MIN_SHARE else None
 
 
 # Signs that a menu is priced in another currency (a chain's shared menu page for its Canadian stores, say). Only explicit

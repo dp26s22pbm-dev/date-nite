@@ -44,6 +44,8 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   the site_pages ok step that follows has detail "screenshot")
     yelp_menu     not_fetched | not_this_venue | too_few_prices | gemini_error | no_casual_main | ok   (the Yelp menu page of a listing the Claude search found)
                   markup_suspect = logged after ok when the prices only look like menu prices once divided by a flat factor (detail "x1.4 share 0.96"); nothing is changed on it
+                  markup_fit = logged after ok when no factor reached markup_suspect's share but the best of 1.2-1.5 turns at least 30% of the prices into menu-style prices (detail "x1.3 share 0.45"); a partial fit, nothing is changed on it
+                  blocked_site_source = logged after ok when the venue's own site answered with a bot check, so these third-party prices stand in for the restaurant's own (detail "own_site_bot_challenge")
     maps_menu     bot_challenge | limited_view | no_listing | not_this_venue | no_menu_tab | failed | tab_read | too_few_prices | gemini_error | no_casual_main | implausibly_low | ok
                   (the Menu tab of the venue's Google Maps listing, read with a headless browser. tab_read = the tab was opened and its
                   text taken, n = dollar prices seen; it is followed by the result of reading that text. no_menu_tab = the listing has none.
@@ -484,6 +486,14 @@ def placeholder_causes(steps, defaulted=(), drink_guessed=False):
         return {}
 
 
+def own_site_blocked():
+    """True when the venue being priced has a website and a bot_challenge step came from that website's host."""
+    if _cur is None:
+        return False
+    own = host_of(_cur["context"].get("website") or "")
+    return bool(own) and any(s.get("result") == "bot_challenge" and s.get("host") == own for s in _cur["steps"])
+
+
 def current_steps():
     """The steps logged so far for the venue being priced ([] outside start()/finish())."""
     return list(_cur["steps"]) if _cur is not None else []
@@ -575,6 +585,23 @@ def blocked_sites(entries):
             row["outcome"] = e.get("outcome")
             row["source"] = e.get("source")
     return sorted(rows.values(), key=lambda r: r["last"], reverse=True)
+
+
+def third_party_after_block(entries):
+    """Imports whose own site answered with a bot check and whose saved prices came from somewhere else (Yelp, a web search),
+    newest first, one row per venue, each with the best markup factor for its price lists (pricing_rules.markup_fit).
+    Works on older records too, since it reads only the host, steps, source and pricing."""
+    import pricing_rules
+    rows = {}
+    for e in sorted(entries, key=lambda e: e.get("t", "")):
+        own = e.get("host")
+        walled = own and any(s.get("result") == "bot_challenge" and s.get("host") == own for s in e.get("steps", []))
+        if not walled or source_kind(e.get("source")) not in ("yelp", "search", "maps", "other"):
+            continue
+        fit = pricing_rules.markup_fit(e.get("pricing"))
+        rows[e.get("venue")] = {"venue": e.get("venue"), "host": own, "t": e["t"][:10], "outcome": e.get("outcome"),
+                                "source": e.get("source"), "fit": f"x{fit[0]} share {fit[1]}" if fit else None}
+    return sorted(rows.values(), key=lambda r: r["t"], reverse=True)
 
 
 def report(entries, recent=15):
@@ -675,6 +702,14 @@ def report(entries, recent=15):
     if not blocked:
         out.append("  (none)")
 
+    third = third_party_after_block(entries)
+    out += ["", f"Own site blocked, prices from elsewhere ({len(third)}; `menu_log.py blocked-source` prints them as JSON lines; "
+                "fit = the markup factor that best explains the prices, a pattern to watch, not a finding)"]
+    for r in third:
+        out.append(f"  {r['venue']}  {r['host']}  {r['t']}  {r['outcome']}  via {r['source'] or '-'}  fit {r['fit'] or 'none'}")
+    if not third:
+        out.append("  (none)")
+
     unresolved, fixed, off_map = classify_unresolved(entries, on_map)
     out += ["", f"Venues on the map still without a real menu ({len(unresolved)})"]
     for e in unresolved:
@@ -720,11 +755,14 @@ def main():
     elif command == "blocked":
         for row in blocked_sites(load_entries()):
             print(json.dumps(row, ensure_ascii=False))
+    elif command == "blocked-source":
+        for row in third_party_after_block(load_entries()):
+            print(json.dumps(row, ensure_ascii=False))
     elif command == "export":
         for e in load_entries():
             print(json.dumps(e, ensure_ascii=False))
     else:
-        sys.exit("usage: menu_log.py [report [--recent N] | blocked | placeholders | export | publish]")
+        sys.exit("usage: menu_log.py [report [--recent N] | blocked | blocked-source | placeholders | export | publish]")
 
 
 if __name__ == "__main__":
