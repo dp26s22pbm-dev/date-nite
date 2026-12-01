@@ -4983,5 +4983,24 @@
     "dessert": 3.5,
     "tierColor": "#22c55e",
     "lastUpdated": "2026-11-30"
+  },
+  {
+    "id": 266,
+    "name": "Se\u00f1or Jalalpe\u00f1o",
+    "category": "Mexican Cuisine",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "https://senorjalalpeno.com/?utm_source=google",
+    "coords": [
+      -88.018637,
+      41.878922
+    ],
+    "app": 6.99,
+    "casualMain": 20.99,
+    "premiumMain": 26.59,
+    "drink": 10.49,
+    "dessert": 11.19,
+    "tierColor": "#eab308",
+    "lastUpdated": "2026-11-28"
   }
 ]
