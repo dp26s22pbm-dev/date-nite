@@ -5024,5 +5024,27 @@
     "placeholders": {
       "drink": "no_drinks_page"
     }
+  },
+  {
+    "id": 268,
+    "name": "Blue Line Bar & Grill",
+    "category": "Casual American",
+    "city": "Addison",
+    "state": "IL",
+    "website": "https://bluelinebargrill.com/",
+    "coords": [
+      -88.007566,
+      41.916918
+    ],
+    "app": 9.49,
+    "casualMain": 11.99,
+    "premiumMain": 16.99,
+    "drink": 8.39,
+    "dessert": 4.5,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-02",
+    "placeholders": {
+      "drink": "drinks_page_no_drinks"
+    }
   }
 ]
