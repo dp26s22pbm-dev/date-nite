@@ -5002,5 +5002,27 @@
     "dessert": 11.19,
     "tierColor": "#eab308",
     "lastUpdated": "2026-11-28"
+  },
+  {
+    "id": 267,
+    "name": "GroundLevel 105",
+    "category": "New American",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "http://www.groundlevel105.com/",
+    "coords": [
+      -88.020143,
+      41.886552
+    ],
+    "app": 7.0,
+    "casualMain": 17.0,
+    "premiumMain": 25.0,
+    "drink": 11.9,
+    "dessert": 10.0,
+    "tierColor": "#eab308",
+    "lastUpdated": "2026-12-02",
+    "placeholders": {
+      "drink": "no_drinks_page"
+    }
   }
 ]
