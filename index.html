@@ -1149,6 +1149,38 @@
     html[data-theme="light"] .neon-intro { filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.45)); }
     html[data-theme="light"] .neon-intro span { -webkit-text-stroke: 1px #a78bfa; }
     @media (prefers-reduced-motion: reduce) { .neon-intro { transition: opacity 0.8s ease; } }
+    /* Welcome gate: shown on every visit, with no stored state checked, so it appears even for a returning visitor. The sign above holds lit behind it; a tap, click or Enter/Space dismisses it and starts the sign's flicker-out. */
+    .enter-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 2000; /* over the map, the side panels and the venue list */
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 12vh);
+      background: rgba(13, 17, 23, 0.72);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      border: 0;
+      cursor: pointer;
+      transition: opacity 0.35s ease;
+    }
+    html[data-theme="light"] .enter-gate { background: rgba(236, 238, 241, 0.78); }
+    .enter-gate.leaving { opacity: 0; pointer-events: none; }
+    .enter-gate-cue {
+      font: 700 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #eadcff;
+      animation: enter-cue 1.8s ease-in-out infinite;
+    }
+    html[data-theme="light"] .enter-gate-cue { color: #6d28d9; }
+    @keyframes enter-cue { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    body.gated .neon-intro { z-index: 2001; } /* the welcome sign sits above the gate while it waits */
+    @media (prefers-reduced-motion: reduce) {
+      .enter-gate { transition: none; }
+      .enter-gate-cue { animation: none; }
+    }
 
   </style>
   <meta name="description" content="Find your next great date spot on the map." />
@@ -1165,13 +1197,14 @@
   <meta name="twitter:description" content="Find your next great date spot on the map." />
   <meta name="twitter:image" content="https://datenite.us/og-image.png" />
 </head>
-<body class="app-loading">
+<body class="app-loading gated">
 
   <!-- Map Base Container -->
   <div id="map"></div>
   <canvas id="weather-fx" aria-hidden="true"></canvas>
   <div class="map-scrim" aria-hidden="true"></div>
   <div class="neon-intro" id="neon-intro" aria-hidden="true"><div><span>DATE</span> <span>NITE</span></div></div>
+  <button type="button" class="enter-gate" id="enter-gate" aria-label="Welcome to DATE NITE. Tap to enter."><span class="enter-gate-cue">Tap to enter</span></button>
 
   <!-- Right Side Menu Rail -->
   <div class="right-rail">
@@ -1306,7 +1339,10 @@
 
   <script>
     // Opening sign: holds, then stutters like a failing fluorescent tube (partial dips and quick re-strikes, getting more frequent) before dying out.
+    // The sign holds lit behind the welcome gate (#enter-gate). Nothing is read from storage, so every visit starts at the gate; entering runs the sequence below.
     (function () {
+      const gate = document.getElementById('enter-gate');
+      const start = function () {
       const el = document.getElementById('neon-intro');
       if (!el) return;
       const ver = document.querySelector('.app-ver');
@@ -1359,6 +1395,19 @@
       t += rand(25, 45);
       set(t, 0, '0.2s');                       // dies with a short fade
       setTimeout(done, t + 300);
+      };
+      if (!gate) { start(); return; }
+      let entered = false;
+      const enter = function () {
+        if (entered) return;
+        entered = true;
+        document.body.classList.remove('gated');
+        gate.classList.add('leaving');
+        setTimeout(function () { gate.remove(); }, 400);
+        start();
+      };
+      gate.addEventListener('click', enter);
+      gate.focus({ preventScroll: true });
     })();
   </script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
