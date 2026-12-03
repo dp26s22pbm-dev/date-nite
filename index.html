@@ -1367,7 +1367,26 @@
     const audioBtn = document.getElementById('audio-toggle');
     const audioIcon = document.getElementById('audio-icon');
 
-    audio.volume = 0.2;
+    const MUSIC_VOLUME = 0.2;
+    audio.volume = MUSIC_VOLUME;
+    // iOS Safari ignores audio.volume (it stays 1; the phone's own volume rules), so the music would play at full level.
+    // When the write doesn't stick, send the element through a Web Audio gain node, which iOS does honor.
+    // Desktop browsers keep using audio.volume. The context starts suspended and is resumed in startAudio (a tap).
+    let gainCtx = null;
+    (function () {
+      audio.volume = 0.5;
+      const stuck = audio.volume !== 0.5;
+      audio.volume = MUSIC_VOLUME;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!stuck || !AC) return;
+      try {
+        gainCtx = new AC();
+        const gain = gainCtx.createGain();
+        gain.gain.value = MUSIC_VOLUME;
+        gainCtx.createMediaElementSource(audio).connect(gain);
+        gain.connect(gainCtx.destination);
+      } catch (e) { gainCtx = null; }
+    })();
 
     // The mp3s live in the mp3/ folder. A browser can't list a folder, so mp3/playlist.json holds the file names;
     // the "Update music playlist" workflow rewrites it whenever mp3s are added or removed there.
@@ -1405,6 +1424,7 @@
     const iconPlaying = `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
 
     function startAudio() {
+      if (gainCtx && gainCtx.state !== 'running') gainCtx.resume().catch(() => {});
       return playlistReady.then(() => audio.play()).then(() => {
         audioBtn.classList.add('playing');
         audioIcon.innerHTML = iconPlaying;
