@@ -518,12 +518,14 @@
         white-space: nowrap;
         opacity: 0;
       }
+      .hint-cost > span { display: flex; align-items: center; gap: 12px; } /* the tiers sit in one wrapper span, so the gap has to be set here to space them */
+      .hint-cost > span > span { display: inline-flex; align-items: center; }
       .hint-cost i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: baseline; }
       .search-bar.cycling .hint-brand span { animation: hint-letter-3 24s ease-in-out infinite; animation-delay: calc(var(--i) * 0.05s); }
       .search-bar.cycling .hint-text { animation: hint-text-3 24s ease-in-out infinite; }
       .search-bar.cycling .hint-cost { animation: hint-cost 24s ease-in-out infinite; }
     }
-    @media (max-width: 350px) { .hint-cost { gap: 6px; font-size: 10px; } }
+    @media (max-width: 350px) { .hint-cost { font-size: 10px; } .hint-cost > span { gap: 8px; } }
     @keyframes hint-letter-3 {
       0%   { opacity: 0; transform: translateY(10px) scale(0.5) rotate(-12deg); color: var(--hint-base, #fff); }
       1.5% { opacity: 1; transform: translateY(-5px) scale(1.25) rotate(6deg); color: #ff7eb6; }
