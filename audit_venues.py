@@ -34,21 +34,21 @@ def haversine_m(a, b):
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
-def search(venue, api_key):
-    """Places near the venue's saved pin that match its name, as Google returns them (up to 5)."""
+def search(venue, api_key, fields=FIELDS):
+    """Places near the venue's saved pin that match its name, as Google returns them (up to 5). `fields` is the field mask."""
     lng, lat = venue["coords"]
     payload = {"textQuery": venue["name"], "pageSize": 5,
                "locationBias": {"circle": {"center": {"latitude": lat, "longitude": lng}, "radius": 500.0}}}
     req = urllib.request.Request(PLACES_URL, data=json.dumps(payload).encode(), headers={
-        "Content-Type": "application/json", "X-Goog-Api-Key": api_key, "X-Goog-FieldMask": FIELDS})
+        "Content-Type": "application/json", "X-Goog-Api-Key": api_key, "X-Goog-FieldMask": fields})
     for attempt in (1, 2):
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.load(resp)
-            places_usage.record(FIELDS, 200)
+            places_usage.record(fields, 200)
             return data.get("places") or []
         except urllib.error.HTTPError as e:
-            places_usage.record(FIELDS, e.code)
+            places_usage.record(fields, e.code)
             body = e.read().decode(errors="replace")[:300]
             if e.code == 429 and attempt == 1:
                 time.sleep(5)

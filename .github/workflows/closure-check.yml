@@ -1,0 +1,62 @@
+name: Closure Check
+
+# Weekly (and on demand) look-up of every venue in Google Places; a venue Google lists as permanently closed gets a
+# "Possible closure" issue. See closure_check_places.py. It changes nothing in venues.json and uses no Gemini or
+# Anthropic key. Each venue is one Places request on the cheap Pro field mask (about 250 a run, inside the free monthly allowance).
+on:
+  schedule:
+    - cron: '23 9 * * 0'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Check only the first N venues (0 for all)
+        default: "0"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Look Up the Venues
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          CLOSURE_LIMIT: ${{ inputs.limit }}
+        run: python closure_check_places.py
+
+      - name: Open Issues for Possible Closures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          for f in json.load(open("closure_flags_places.json")):
+              title = f"Possible closure: {f['name']} (ID {f['id']})"
+              existing = subprocess.run(
+                  ["gh", "issue", "list", "--state", "open", "--search", f'"{title}" in:title', "--json", "title", "--jq", ".[].title"],
+                  capture_output=True, text=True).stdout.splitlines()
+              if title in existing:
+                  continue
+              body = (f"The weekly Google Places check lists {f['name']} as permanently closed.\n\n"
+                      f"Evidence: {f['evidence']}\n\n"
+                      "Please confirm, then remove the venue (the Remove a Venue form). Nothing was changed automatically.")
+              subprocess.run(["gh", "issue", "create", "--title", title, "--body", body])
+          PY
+
+      - name: Save the Places request log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python places_usage.py publish || true

@@ -110,5 +110,9 @@
   {
     "name": "Traverso’s",
     "reason": "Duplicate listing with a wrong pin. The correct location is \"Traverso’s Restaurant | Italian\" (venue 256)."
+  },
+  {
+    "name": "Spartan Ale House",
+    "reason": "Permanently closed"
   }
 ]
