@@ -364,25 +364,6 @@
     "lastUpdated": "2026-11-08"
   },
   {
-    "id": 22,
-    "name": "Spartan Ale House",
-    "category": "American",
-    "city": "Naperville",
-    "state": "IL",
-    "website": "https://spartanalehouse.com",
-    "coords": [
-      -88.205853,
-      41.691982
-    ],
-    "app": 14.0,
-    "casualMain": 17.0,
-    "premiumMain": 20.5,
-    "drink": 10.5,
-    "dessert": 7.5,
-    "tierColor": "#eab308",
-    "lastUpdated": "2026-11-08"
-  },
-  {
     "id": 23,
     "name": "Shahirizada Restaurant",
     "category": "Uzbek Cuisine",
