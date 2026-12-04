@@ -518,14 +518,17 @@
         white-space: nowrap;
         opacity: 0;
       }
-      .hint-cost > span { display: flex; align-items: center; gap: 12px; } /* the tiers sit in one wrapper span, so the gap has to be set here to space them */
-      .hint-cost > span > span { display: inline-flex; align-items: center; }
+      /* Each tier (a dot plus its price range) is a direct child; a thin divider between tiers keeps each dot with its own number */
+      .hint-cost { gap: 0; }
+      .hint-cost > span { display: inline-flex; align-items: center; padding: 0 8px; }
+      .hint-cost > span + span { border-left: 1px solid rgba(255, 255, 255, 0.35); }
       .hint-cost i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: baseline; }
       .search-bar.cycling .hint-brand span { animation: hint-letter-3 24s ease-in-out infinite; animation-delay: calc(var(--i) * 0.05s); }
       .search-bar.cycling .hint-text { animation: hint-text-3 24s ease-in-out infinite; }
       .search-bar.cycling .hint-cost { animation: hint-cost 24s ease-in-out infinite; }
     }
-    @media (max-width: 350px) { .hint-cost { font-size: 10px; } .hint-cost > span { gap: 8px; } }
+    @media (max-width: 380px) { .hint-cost { font-size: 10px; } .hint-cost > span { padding: 0 5px; } }
+    @media (max-width: 340px) { .hint-cost > span { padding: 0 3px; } .hint-cost i { margin-right: 3px; } }
     @keyframes hint-letter-3 {
       0%   { opacity: 0; transform: translateY(10px) scale(0.5) rotate(-12deg); color: var(--hint-base, #fff); }
       1.5% { opacity: 1; transform: translateY(-5px) scale(1.25) rotate(6deg); color: #ff7eb6; }
@@ -669,6 +672,7 @@
     html[data-theme="light"] .hint-brand { --hint-base: #1f2430; }
     html[data-theme="light"] .hint-text { color: #5b6472; }
     html[data-theme="light"] .hint-cost { color: #1f2430; }
+    html[data-theme="light"] .hint-cost > span + span { border-left-color: rgba(31, 36, 48, 0.25); }
     html[data-theme="light"] .search-input:focus::placeholder { color: rgba(31, 36, 48, 0.5); }
     @media (prefers-reduced-motion: reduce) { html[data-theme="light"] .search-input:not(:focus)::placeholder { color: #5b6472; } }
     html[data-theme="light"] .search-results { background: #edeff3; color: #1f2430; border-color: rgba(31, 36, 48, 0.16); box-shadow: 0 6px 20px rgba(31, 36, 48, 0.2); }
