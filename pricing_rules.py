@@ -1,6 +1,7 @@
 """Pricing rules shared by the importer (add_venue_from_issue.py), the city and cell searches (add_city.py) and, in
 spirit, the map page (index.html, tacoAtATime). Keep PER_TACO_MAX and PER_TACO_APP_RULE_MAX in step with the same numbers in index.html."""
 import re
+from decimal import Decimal, ROUND_HALF_UP
 
 # A Mexican or taco place whose casual main is at or under this price is selling tacos one at a time, so the map counts
 # two of them as the Casual order. Taco places that list the appetizer above the casual main are covered as well, but
@@ -22,15 +23,29 @@ CHEAP_STAND_IN_DESSERT = 4.50
 # least two drinks next to their own casual mains had a median ratio of 0.71 (mean 0.84), so 0.5 ran each total about $5 low.
 DRINK_STAND_IN_RATIO = 0.7
 
+PRICE_FIELDS = ("app", "casualMain", "premiumMain", "drink", "dessert")
+
+def whole_dollar(price):
+    """A price rounded to the nearest whole dollar, halves up ($14.50 is $15), as a float like the saved prices. Every
+    saved price goes through this, so a line on the map is always the unit price shown times the count ($15 drink, two
+    drinks $30). Mirrors `whole` in index.html. A price under 50 cents is kept as it is rather than saved as $0."""
+    value = Decimal(str(price))
+    rounded = value.quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    return float(rounded if rounded > 0 else value)
+
+def whole_dollar_prices(prices):
+    """A copy of a {field: price} dict with each of the five price fields rounded by whole_dollar."""
+    return {k: (whole_dollar(v) if k in PRICE_FIELDS and v is not None else v) for k, v in prices.items()}
+
 def stand_in_prices(casual):
     """Numbers saved for a category the menu did not price, from the price of one casual main: premium main, appetizer,
     drink, dessert. The one place these are set; the importer, the menu-reply review and menu_prices.py all use it."""
     cheap = casual <= PER_TACO_MAX
     return {
-        "premiumMain": round(casual * 1.6, 2),
-        "app": round(casual * 0.55, 2),
-        "drink": CHEAP_STAND_IN_DRINK if cheap else max(8.00, round(casual * DRINK_STAND_IN_RATIO, 2)),
-        "dessert": CHEAP_STAND_IN_DESSERT if cheap else 8.00,
+        "premiumMain": whole_dollar(casual * 1.6),
+        "app": whole_dollar(casual * 0.55),
+        "drink": whole_dollar(CHEAP_STAND_IN_DRINK) if cheap else max(8.00, whole_dollar(casual * DRINK_STAND_IN_RATIO)),
+        "dessert": whole_dollar(CHEAP_STAND_IN_DESSERT) if cheap else 8.00,
     }
 
 def premium_overlaps_casual(pricing):

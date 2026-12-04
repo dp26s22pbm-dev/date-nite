@@ -289,6 +289,8 @@ def menu():
     else:
         venue.pop("placeholders", None)
 
+    # Whole dollars, like every saved price (pricing_rules.whole_dollar)
+    app, casual, premium, drink, dessert = (pricing_rules.whole_dollar(p) for p in (app, casual, premium, drink, dessert))
     is_taco = pricing_rules.is_taco_place(venue.get("name", ""), venue.get("category", "")) \
         and pricing_rules.per_taco_prices(app, casual)
     total = round((app + (2 if is_taco else 1) * casual + premium + 2 * drink + dessert) * 1.30)

@@ -150,7 +150,7 @@ def merge(old, new, record):
     stand_in = pricing_rules.stand_in_prices(old["casualMain"])
     for field, cause in old_ph.items():
         if field not in still and new.get(field) is not None:
-            updated[field] = new[field]
+            updated[field] = pricing_rules.whole_dollar(new[field])
             filled.append(field)
         else:
             updated[field] = stand_in[field]

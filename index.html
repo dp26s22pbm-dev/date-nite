@@ -1468,16 +1468,20 @@
       return !!v.isTaco && (casual <= PER_TACO_MAX || ((v.app || 0) > casual && casual <= PER_TACO_APP_RULE_MAX));
     }
 
+    // Every price is a whole dollar: saved that way by the importer (pricing_rules.whole_dollar) and rounded here too,
+    // so a line is the unit price shown times the count and the total adds up from the same numbers. Halves round up.
+    const whole = (price) => Math.round(price || 0);
+
     function calculateTotal(v) {
       const cMult = (v.isTapas || tacoAtATime(v)) ? (state.casual * 2) : state.casual;
       const pMult = v.isTapas ? (state.prime * 2) : state.prime;
 
       const subtotal = 
-        (state.apps * (v.app || 0)) + 
-        (cMult * (v.casualMain || 0)) + 
-        (pMult * (v.premiumMain || 0)) + 
-        (state.drinks * (v.drink || 0)) + 
-        (state.dessert * (v.dessert || 0));
+        (state.apps * whole(v.app)) + 
+        (cMult * whole(v.casualMain)) + 
+        (pMult * whole(v.premiumMain)) + 
+        (state.drinks * whole(v.drink)) + 
+        (state.dessert * whole(v.dessert));
 
       return Math.round(subtotal * 1.30);
     }
@@ -3393,9 +3397,6 @@
       const cMult = (venue.isTapas || tacoAtATime(venue)) ? (state.casual * 2) : state.casual;
       const pMult = venue.isTapas ? (state.prime * 2) : state.prime;
 
-      // Each unit price is rounded to a whole dollar first, so a line is always the shown unit price times the count
-      // ($14.50 drink shows $15, and two drinks show $30). The total below still uses the exact prices.
-      const whole = (price) => Math.round(price || 0);
       const appCost = state.apps * whole(venue.app);
       const casCost = cMult * whole(venue.casualMain);
       const prmCost = pMult * whole(venue.premiumMain);

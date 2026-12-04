@@ -185,6 +185,8 @@ def apply_pricing_to_venue(v, pricing, source="search"):
     desserts_list = pricing.get("desserts") or [stand_in["dessert"]]
     v["dessert"] = round(statistics.median(desserts_list), 2)
 
+    for key in pricing_rules.PRICE_FIELDS:
+        v[key] = pricing_rules.whole_dollar(v[key])  # whole dollars, like every saved price
     total_cost = round((v["app"] + (1 * v["casualMain"]) + (1 * v["premiumMain"]) + (2 * v["drink"]) + v["dessert"]) * 1.30)
     v["tierColor"] = calculate_tier_color(total_cost)
     v["lastUpdated"] = date.today().isoformat()
