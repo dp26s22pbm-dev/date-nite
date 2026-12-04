@@ -5027,5 +5027,29 @@
     "placeholders": {
       "drink": "drinks_page_no_drinks"
     }
+  },
+  {
+    "id": 269,
+    "name": "O'Neill's Pub",
+    "category": "Irish Cuisine",
+    "city": "Lombard",
+    "state": "IL",
+    "website": "https://www.oneillspublombard.com/",
+    "coords": [
+      -88.011994,
+      41.888945
+    ],
+    "app": 8.0,
+    "casualMain": 12.0,
+    "premiumMain": 19.0,
+    "drink": 8.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-04",
+    "placeholders": {
+      "premiumMain": "not_on_menu",
+      "dessert": "not_on_menu",
+      "drink": "drinks_page_unreadable"
+    }
   }
 ]
