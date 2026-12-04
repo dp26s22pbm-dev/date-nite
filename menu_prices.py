@@ -54,6 +54,8 @@ def main():
     drink = round(median(pricing["drinks"] or [stand_in["drink"]]), 2)
     dessert = round(median(pricing["desserts"] or [stand_in["dessert"]]), 2)
 
+    # Whole dollars, as the importer saves them
+    app, casual, premium, drink, dessert = (pricing_rules.whole_dollar(p) for p in (app, casual, premium, drink, dessert))
     is_taco = pricing_rules.is_taco_place(args.name, args.category) and pricing_rules.per_taco_prices(app, casual)
     total = round((app + (2 if is_taco else 1) * casual + premium + 2 * drink + dessert) * 1.30)
     warnings = importer.price_sanity_warnings(app, casual, premium, drink, dessert, defaulted=defaulted,

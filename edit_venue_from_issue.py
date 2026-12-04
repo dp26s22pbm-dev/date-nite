@@ -103,6 +103,7 @@ def main():
         if kept:
             notes.append(f"Your menu had no {and_list(kept)} prices, so the saved {'value was' if len(kept) == 1 else 'values were'} kept.")
     new.update(overrides)
+    new = pricing_rules.whole_dollar_prices(new)  # whole dollars, like every saved price
     if overrides:
         sources.append("the prices you typed")
     # A price read from the pasted menu or typed in is no longer a placeholder (see menu_log.PLACEHOLDER_FIELDS)

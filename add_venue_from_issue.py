@@ -2687,6 +2687,9 @@ def main():
         if "drink" in overrides: drink = overrides["drink"]
         if "dessert" in overrides: dessert = overrides["dessert"]
 
+    # Prices are saved in whole dollars, so a line on the map is the shown unit price times the count (pricing_rules.whole_dollar)
+    app, casual_main, premium_main, drink, dessert = (pricing_rules.whole_dollar(p) for p in (app, casual_main, premium_main, drink, dessert))
+
     # A Mexican or taco place with per-taco prices: Casual means two tacos (the map page does the same)
     is_taco = pricing_rules.is_taco_place(name, category) and pricing_rules.per_taco_prices(app, casual_main)
     casual_count = 2 if is_taco else 1

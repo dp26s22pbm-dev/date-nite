@@ -10,6 +10,7 @@ from google import genai
 from google.genai import types
 
 import gemini_usage
+import pricing_rules
 
 client = gemini_usage.TrackedClient(genai.Client(api_key=os.environ.get("GEMINI_API_KEY", "")))
 
@@ -84,6 +85,8 @@ def main():
         if data.get("desserts"):
             venue["dessert"] = round(statistics.median(data["desserts"]), 2)
 
+        for key in pricing_rules.PRICE_FIELDS:
+            venue[key] = pricing_rules.whole_dollar(venue[key])  # whole dollars, like every saved price
         print(f"  Updated {venue['name']}")
 
     with open("venues.json", "w") as f:
