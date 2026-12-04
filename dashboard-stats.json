@@ -1,0 +1,747 @@
+{
+ "generated_at": "2026-12-04T18:11:57+00:00",
+ "window_days": 7,
+ "repo": "dp26s22pbm-dev/date-nite",
+ "venues": {
+  "total": 251,
+  "added_7d": 9,
+  "changed_7d": 215,
+  "stale_days": 30,
+  "stale_count": 0,
+  "stale_oldest": [],
+  "age_unknown": 0,
+  "with_lastUpdated_field": 251,
+  "median_age_days": 0,
+  "history_commits_read": 323,
+  "protected_count": 85,
+  "protected_stale_count": 0,
+  "protected_soon_count": 1,
+  "protected_oldest": [
+   {
+    "name": "Fortunato Fish and Oyster",
+    "city": "North Aurora",
+    "last_changed": "2026-11-08",
+    "age_days": 26,
+    "reason": "saved prices differ from the importer's, so someone changed them"
+   },
+   {
+    "name": "La Marimba Mexican Restaurant",
+    "city": "Oswego",
+    "last_changed": "2026-11-26",
+    "age_days": 8,
+    "reason": "prices were read from the restaurant's own menu"
+   },
+   {
+    "name": "Kama - La Grange",
+    "city": "La Grange",
+    "last_changed": "2026-11-26",
+    "age_days": 8,
+    "reason": "prices were read from the restaurant's own menu"
+   },
+   {
+    "name": "Hamburgerseria",
+    "city": "Joliet",
+    "last_changed": "2026-11-26",
+    "age_days": 8,
+    "reason": "prices were read from the restaurant's own menu"
+   },
+   {
+    "name": "fire + wine St. Charles",
+    "city": "St. Charles",
+    "last_changed": "2026-11-26",
+    "age_days": 8,
+    "reason": "prices were read from the restaurant's own menu"
+   },
+   {
+    "name": "Entourage Downers Grove",
+    "city": "Downers Grove",
+    "last_changed": "2026-11-27",
+    "age_days": 7,
+    "reason": "prices were typed in by hand"
+   },
+   {
+    "name": "Roadhouse 38",
+    "city": "Lombard",
+    "last_changed": "2026-11-30",
+    "age_days": 4,
+    "reason": "prices were read from the restaurant's own menu"
+   },
+   {
+    "name": "Entourage",
+    "city": "Naperville",
+    "last_changed": "2026-12-04",
+    "age_days": 0,
+    "reason": "prices were typed in by hand"
+   },
+   {
+    "name": "Mamma Onesta's Italian Restaurant",
+    "city": "Lockport",
+    "last_changed": "2026-12-04",
+    "age_days": 0,
+    "reason": "saved prices differ from the importer's, so someone changed them"
+   },
+   {
+    "name": "Tallgrass Restaurant",
+    "city": "Lockport",
+    "last_changed": "2026-12-04",
+    "age_days": 0,
+    "reason": "saved prices differ from the importer's, so someone changed them"
+   }
+  ],
+  "stale_refreshable_count": 0
+ },
+ "grid": {
+  "cells_total": 378,
+  "skipped": 37,
+  "split": 6,
+  "searchable": 431,
+  "searched": 111,
+  "remaining": 320,
+  "coverage_pct": 25.8,
+  "full_at": 3,
+  "full_cells_due_to_split": [
+   "A10",
+   "A11",
+   "A13",
+   "A14",
+   "A16",
+   "B10",
+   "B14",
+   "B15",
+   "B16",
+   "D10",
+   "D13",
+   "D14",
+   "D15",
+   "D17",
+   "D18",
+   "D20",
+   "E10",
+   "E11",
+   "E13",
+   "E14",
+   "E19",
+   "E20",
+   "F11",
+   "F12",
+   "F13",
+   "G10",
+   "G11",
+   "G13",
+   "G15",
+   "G16",
+   "G17",
+   "G19",
+   "H12",
+   "H13",
+   "H14",
+   "H16",
+   "H17",
+   "H18",
+   "I10",
+   "I11",
+   "I12",
+   "I13",
+   "I14",
+   "J10",
+   "J11",
+   "J13",
+   "K11",
+   "K12"
+  ],
+  "venues_outside_grid": 0
+ },
+ "menu": {
+  "this_week": {
+   "imports": 27,
+   "outcomes": {
+    "menu_read": 13,
+    "menu_read_partial": 12,
+    "web_search_only": 2
+   },
+   "menu_read_pct": 48
+  },
+  "last_week": {
+   "imports": 39,
+   "outcomes": {
+    "web_search_only": 2,
+    "menu_read": 21,
+    "menu_read_partial": 12,
+    "none": 4
+   },
+   "menu_read_pct": 54
+  },
+  "problem_venues_this_week": 14,
+  "top_causes": [
+   {
+    "cause": "A menu page was found but no usable prices could be read",
+    "venues": 10
+   },
+   {
+    "cause": "The restaurant's site blocks automated reading (bot check)",
+    "venues": 2
+   },
+   {
+    "cause": "A PDF or image menu could not be read",
+    "venues": 1
+   }
+  ],
+  "all_causes": [
+   {
+    "cause": "A menu page was found but no usable prices could be read",
+    "venues": 10
+   },
+   {
+    "cause": "The restaurant's site blocks automated reading (bot check)",
+    "venues": 2
+   },
+   {
+    "cause": "A PDF or image menu could not be read",
+    "venues": 1
+   },
+   {
+    "cause": "Other",
+    "venues": 1
+   }
+  ],
+  "top_step_reasons": [
+   {
+    "step": "page_html",
+    "result": "too_few_prices",
+    "count": 49
+   },
+   {
+    "step": "page_browser",
+    "result": "too_few_prices",
+    "count": 36
+   },
+   {
+    "step": "page",
+    "result": "no_prices_links_followed",
+    "count": 14
+   },
+   {
+    "step": "page_browser",
+    "result": "no_casual_main",
+    "count": 9
+   },
+   {
+    "step": "page",
+    "result": "sibling_pages_merged",
+    "count": 7
+   }
+  ],
+  "step_reasons_note": "Raw attempt counts. fetch/http_404 includes real dead links, so judge by venues, not attempts.",
+  "no_real_menu": [],
+  "no_real_menu_count": 0,
+  "fixed_by_hand_count": 16,
+  "fixed_by_hand": [
+   "Taqueria Los Comales West Chicago",
+   "Mariscos El Vallartazo",
+   "The Bunker Bar & Grill",
+   "Jameson's Pub Joliet",
+   "The Irish Corner Cantina",
+   "Tonto Burrito",
+   "Gray's Mill Estate",
+   "Oh-Mar Fresh Seafood",
+   "More Brewing Company",
+   "BNK Thai & Sushi",
+   "JG's Jerk Grill",
+   "Taste Greek Street Food - Westmont",
+   "Ton-Ichi ramen",
+   "Zazzo's Pizza & Bar - Darien",
+   "Chuck's Southern Comforts Cafe & Banquets",
+   "Saffron Restaurant"
+  ],
+  "candidates_not_on_map_count": 15,
+  "candidates_not_on_map": [
+   "El Patron 64 Machetes Bar & Grill",
+   "Bricks Wood Fired Pizza - Downtown Lombard",
+   "CAVA",
+   "Mancini's Tavola",
+   "Colonial Room",
+   "Hillgrove Tap-Western Springs",
+   "Longshots",
+   "Firewater BBQ & Brew- Crest Hill",
+   "Mariscos el catr\u00edn del mar",
+   "Taverna on Division",
+   "Rapido Taco",
+   "Victory Meat and Seafood",
+   "Francesca's Amici",
+   "Roadhouse 71 \"America's Saloon\"",
+   "Shu's Sushi Bar & Grill"
+  ],
+  "partial_reads_this_week": 12,
+  "pasted_menus_this_week": 0,
+  "defaulted_this_week": {
+   "imports": 27,
+   "by_category": {
+    "dessert": 13,
+    "appetizer": 3,
+    "premium main": 2
+   },
+   "drink_guessed": 19,
+   "with_prices": 27,
+   "dessert_missing": 13,
+   "dessert_missing_venues": [
+    {
+     "venue": "Wing Ho Chop Suey",
+     "site": "winghovillapark.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-12-03"
+    },
+    {
+     "venue": "El Patron 64 Machetes Bar & Grill",
+     "site": "facebook.com",
+     "platform": null,
+     "outcome": "web_search_only",
+     "date": "2026-12-03"
+    },
+    {
+     "venue": "Seoul Bites",
+     "site": "seoulbiteslombard.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Sufra Authentic Yemeni Cuisine",
+     "site": "sufralombard.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Emilio's Tapas Bar",
+     "site": "emiliostapas.com",
+     "platform": "toast",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "El Encanto mexican grill",
+     "site": "elencantomexicangrill.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Pazzi Di Pizza Elmhurst",
+     "site": "pazzidipizza.com",
+     "platform": "wordpress",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Thithi's Fine Dining and Martinis Bar",
+     "site": "thithirestaurant.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Mamma Onesta's Italian Restaurant",
+     "site": "mammaonesta.com",
+     "platform": "clover",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-30"
+    },
+    {
+     "venue": "Roadhouse 38",
+     "site": "iloveroadhouse.com",
+     "platform": "wix",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-29"
+    },
+    {
+     "venue": "Karahi Boys",
+     "site": "karahiboys.com",
+     "platform": "toast",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-29"
+    },
+    {
+     "venue": "Glen Prairie Local Flavor Fine Food & Drink",
+     "site": "glenprairie.com",
+     "platform": "bentobox",
+     "outcome": "menu_read_partial",
+     "date": "2026-11-29"
+    },
+    {
+     "venue": "JT's Porch Saloon & Eatery",
+     "site": "jtsporch.com",
+     "platform": null,
+     "outcome": "menu_read_partial",
+     "date": "2026-11-29"
+    }
+   ]
+  },
+  "defaulted_last_week": {
+   "imports": 39,
+   "by_category": {
+    "dessert": 12,
+    "appetizer": 3
+   },
+   "drink_guessed": 22,
+   "with_prices": 35,
+   "dessert_missing": 12
+  },
+  "claude_search_tokens_in": 428655,
+  "claude_search_tokens_out": 8463,
+  "log_records_total": 157,
+  "latest_record": "2026-12-03T12:58:06+00:00"
+ },
+ "review": {
+  "open_issues_total": 7,
+  "waiting_issues": [
+   {
+    "kind": "venue-review",
+    "number": 802,
+    "title": "[Venue Review]: Wing Ho Chop Suey",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/802",
+    "opened": "2026-12-03",
+    "labels": [
+     "venue-review"
+    ]
+   },
+   {
+    "kind": "venue-review",
+    "number": 801,
+    "title": "[Venue Review]: El Patron 64 Machetes Bar & Grill",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/801",
+    "opened": "2026-12-03",
+    "labels": [
+     "venue-review"
+    ]
+   },
+   {
+    "kind": "venue-review",
+    "number": 798,
+    "title": "[Venue Review]: Bricks Wood Fired Pizza - Downtown Lombard",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/798",
+    "opened": "2026-12-02",
+    "labels": [
+     "venue-review"
+    ]
+   },
+   {
+    "kind": "venue-review",
+    "number": 795,
+    "title": "[Venue Review]: Seoul Bites",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/795",
+    "opened": "2026-11-30",
+    "labels": [
+     "venue-review"
+    ]
+   },
+   {
+    "kind": "venue-review",
+    "number": 794,
+    "title": "[Venue Review]: Sufra Authentic Yemeni Cuisine",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/794",
+    "opened": "2026-11-30",
+    "labels": [
+     "venue-review"
+    ]
+   },
+   {
+    "kind": "venue-review",
+    "number": 786,
+    "title": "[Venue Review]: Karahi Boys",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/issues/786",
+    "opened": "2026-11-29",
+    "labels": [
+     "venue-review"
+    ]
+   }
+  ],
+  "waiting_by_kind": {
+   "venue-review": 6
+  },
+  "grid_prs": [],
+  "other_prs": [
+   {
+    "number": 804,
+    "title": "Add tap-to-enter welcome gate",
+    "url": "https://github.com/dp26s22pbm-dev/date-nite/pull/804",
+    "opened": "2026-12-03"
+   }
+  ],
+  "waiting_count": 6
+ },
+ "workflows": {
+  "runs_7d": 229,
+  "failed_7d": 0,
+  "failed_by_workflow": []
+ },
+ "places": {
+  "daily_limit": 500,
+  "used_today": 0,
+  "last_7_days": [
+   {
+    "date": "2026-11-28",
+    "requests": 10
+   },
+   {
+    "date": "2026-11-29",
+    "requests": 5
+   },
+   {
+    "date": "2026-11-30",
+    "requests": 5
+   },
+   {
+    "date": "2026-12-01",
+    "requests": 6
+   },
+   {
+    "date": "2026-12-02",
+    "requests": 5
+   },
+   {
+    "date": "2026-12-03",
+    "requests": 5
+   },
+   {
+    "date": "2026-12-04",
+    "requests": 0
+   }
+  ],
+  "total_7d": 36,
+  "timezone": "America/Los_Angeles"
+ },
+ "history": [
+  {
+   "date": "2026-11-13",
+   "venues": 204,
+   "grid_remaining": 322,
+   "coverage_pct": 13.2,
+   "waiting": 0,
+   "no_real_menu": 3,
+   "menu_read_pct": 67,
+   "failed_runs_7d": 1,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-14",
+   "venues": 204,
+   "grid_remaining": 322,
+   "coverage_pct": 13.2,
+   "waiting": 1,
+   "no_real_menu": 2,
+   "menu_read_pct": 50,
+   "failed_runs_7d": 1,
+   "places_used_today": 2
+  },
+  {
+   "date": "2026-11-15",
+   "venues": 208,
+   "grid_remaining": 317,
+   "coverage_pct": 14.6,
+   "waiting": 4,
+   "no_real_menu": 1,
+   "menu_read_pct": 36,
+   "failed_runs_7d": 2,
+   "places_used_today": 10
+  },
+  {
+   "date": "2026-11-16",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 3
+  },
+  {
+   "date": "2026-11-17",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-18",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-19",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-20",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-21",
+   "venues": 226,
+   "grid_remaining": 323,
+   "coverage_pct": 16.3,
+   "waiting": 0,
+   "no_real_menu": 2,
+   "menu_read_pct": 29,
+   "failed_runs_7d": 2,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-22",
+   "venues": 228,
+   "grid_remaining": 337,
+   "coverage_pct": 16.0,
+   "waiting": 0,
+   "no_real_menu": 1,
+   "menu_read_pct": 31,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-23",
+   "venues": 240,
+   "grid_remaining": 333,
+   "coverage_pct": 17.0,
+   "waiting": 0,
+   "no_real_menu": 0,
+   "menu_read_pct": 55,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-24",
+   "venues": 240,
+   "grid_remaining": 333,
+   "coverage_pct": 17.0,
+   "waiting": 0,
+   "no_real_menu": 0,
+   "menu_read_pct": 55,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-25",
+   "venues": 240,
+   "grid_remaining": 333,
+   "coverage_pct": 17.0,
+   "waiting": 0,
+   "no_real_menu": 0,
+   "menu_read_pct": 55,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-26",
+   "venues": 241,
+   "grid_remaining": 328,
+   "coverage_pct": 18.2,
+   "waiting": 2,
+   "no_real_menu": 0,
+   "menu_read_pct": 56,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-27",
+   "venues": 244,
+   "grid_remaining": 323,
+   "coverage_pct": 19.5,
+   "waiting": 0,
+   "no_real_menu": 0,
+   "menu_read_pct": 54,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-28",
+   "venues": 245,
+   "grid_remaining": 334,
+   "coverage_pct": 19.7,
+   "waiting": 0,
+   "no_real_menu": 0,
+   "menu_read_pct": 56,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-29",
+   "venues": 245,
+   "grid_remaining": 329,
+   "coverage_pct": 20.9,
+   "waiting": 1,
+   "no_real_menu": 0,
+   "menu_read_pct": 66,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-11-30",
+   "venues": 247,
+   "grid_remaining": 324,
+   "coverage_pct": 22.1,
+   "waiting": 2,
+   "no_real_menu": 0,
+   "menu_read_pct": 50,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-12-02",
+   "venues": 251,
+   "grid_remaining": 330,
+   "coverage_pct": 23.4,
+   "waiting": 4,
+   "no_real_menu": 0,
+   "menu_read_pct": 50,
+   "failed_runs_7d": 0,
+   "places_used_today": 6
+  },
+  {
+   "date": "2026-12-03",
+   "venues": 252,
+   "grid_remaining": 325,
+   "coverage_pct": 24.6,
+   "waiting": 4,
+   "no_real_menu": 0,
+   "menu_read_pct": 50,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  },
+  {
+   "date": "2026-12-04",
+   "venues": 251,
+   "grid_remaining": 320,
+   "coverage_pct": 25.8,
+   "waiting": 6,
+   "no_real_menu": 0,
+   "menu_read_pct": 48,
+   "failed_runs_7d": 0,
+   "places_used_today": 0
+  }
+ ]
+}
