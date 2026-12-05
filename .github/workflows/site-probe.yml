@@ -41,8 +41,9 @@ jobs:
       - name: Probe
         env:
           URLS: ${{ inputs.urls }}
-          WALK_SITE: ${{ inputs.walk_site || (github.event_name == 'push' && 'https://www.billybrickshq.com/downtown-lombard-il') || '' }}
+          WALK_SITE: ${{ inputs.walk_site || (github.event_name == 'push' && 'https://www.billybrickshq.com/downtown-lombard-il?x=1') || '' }}
           WALK_WHERE: ${{ inputs.walk_where || (github.event_name == 'push' && 'Lombard, IL') || '' }}
         run: |
           if [ -n "$URLS" ]; then python site_probe.py $URLS; fi
           if [ -n "$WALK_SITE" ]; then python site_probe.py --walk "$WALK_SITE" "$WALK_WHERE"; fi
+          if [ "${{ github.event_name }}" = push ]; then python site_probe.py --walk http://www.jtsporch.com/ "Lombard, IL"; fi
