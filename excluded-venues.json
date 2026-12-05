@@ -114,5 +114,9 @@
   {
     "name": "Spartan Ale House",
     "reason": "Permanently closed"
+  },
+  {
+    "name": "Pa Lian Burmese Restaurant (BYOB)",
+    "reason": "denied automatically: same business as a venue on the map"
   }
 ]

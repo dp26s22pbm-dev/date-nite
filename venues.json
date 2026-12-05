@@ -5051,5 +5051,49 @@
       "dessert": "not_on_menu",
       "drink": "drinks_page_unreadable"
     }
+  },
+  {
+    "id": 270,
+    "name": "Legends Pizza",
+    "category": "Italian / Pizza",
+    "city": "Carol Stream",
+    "state": "IL",
+    "website": "http://eatlegendspizza.com/",
+    "coords": [
+      -88.121149,
+      41.906164
+    ],
+    "app": 7.0,
+    "casualMain": 13.0,
+    "premiumMain": 21.0,
+    "drink": 9.0,
+    "dessert": 4.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-05",
+    "placeholders": {
+      "drink": "no_drinks_page"
+    }
+  },
+  {
+    "id": 271,
+    "name": "Montri Thai Fine Cuisine",
+    "category": "Thai Cuisine",
+    "city": "Warrenville",
+    "state": "IL",
+    "website": "https://www.montrithaicuisine.com/",
+    "coords": [
+      -88.198966,
+      41.832235
+    ],
+    "app": 11.0,
+    "casualMain": 17.0,
+    "premiumMain": 23.0,
+    "drink": 12.0,
+    "dessert": 7.0,
+    "tierColor": "#eab308",
+    "lastUpdated": "2026-12-05",
+    "placeholders": {
+      "drink": "no_drinks_page"
+    }
   }
 ]
