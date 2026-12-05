@@ -33,5 +33,5 @@ jobs:
           playwright install --with-deps chromium
       - name: Probe
         env:
-          URLS: ${{ inputs.urls || 'http://www.jtsporch.com/ http://www.jtsporch.com/menu https://jtsporch.com/ https://jtsporch.com/jts-porch-menu/ https://www.billybrickshq.com/menu https://www.billybrickshq.com/downtown-lombard-il' }}
+          URLS: ${{ inputs.urls || 'https://www.billybrickshq.com/downtown-lombard-il https://www.billybrickshq.com/locations' }}
         run: python site_probe.py $URLS

@@ -30,6 +30,10 @@ def show_links(html, base):
     hrefs = re.findall(r"""(?i)\b(?:href|src|data-src)\s*=\s*["']([^"']+)["']""", html)
     files = [h for h in hrefs if re.search(r"(?i)\.(pdf|jpe?g|png|webp)\b", h)]
     print("  pdf/image refs:", list(dict.fromkeys(files))[:25])
+    anchors = re.findall(r"""(?is)<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a>""", html)
+    orders = [(h, re.sub(r"<[^>]+>|\s+", " ", t).strip()[:40]) for h, t in anchors
+              if re.search(r"(?i)order|square\.site|toast|clover|menu", h + " " + t)]
+    print("  order/menu anchors:", list(dict.fromkeys(orders))[:25])
     print("  iframes:", re.findall(r"""(?i)<iframe[^>]+src\s*=\s*["']([^"']+)""", html)[:10])
 
 
