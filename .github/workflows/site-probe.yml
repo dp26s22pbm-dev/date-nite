@@ -7,12 +7,19 @@ on:
     inputs:
       urls:
         description: Page addresses, separated by spaces
-        required: true
+        required: false
+      walk_site:
+        description: Website to run the importer's site walk on (Gemini reads stubbed out)
+        required: false
+      walk_where:
+        description: Town and state for the walk
+        required: false
   push:
     branches:
       - claude/project-thread-yplxmu
     paths:
       - site_probe.py
+      - add_venue_from_issue.py
       - .github/workflows/site-probe.yml
 
 permissions:
@@ -33,5 +40,9 @@ jobs:
           playwright install --with-deps chromium
       - name: Probe
         env:
-          URLS: ${{ inputs.urls || 'https://order.billybrickshq.com/s/order?location=2D6Q02Q1H1PK2' }}
-        run: python site_probe.py $URLS
+          URLS: ${{ inputs.urls }}
+          WALK_SITE: ${{ inputs.walk_site || (github.event_name == 'push' && 'https://www.billybrickshq.com/downtown-lombard-il') || '' }}
+          WALK_WHERE: ${{ inputs.walk_where || (github.event_name == 'push' && 'Lombard, IL') || '' }}
+        run: |
+          if [ -n "$URLS" ]; then python site_probe.py $URLS; fi
+          if [ -n "$WALK_SITE" ]; then python site_probe.py --walk "$WALK_SITE" "$WALK_WHERE"; fi

@@ -3,6 +3,7 @@ importer's own link, picture and price counting. Uses no API keys and changes no
 log shows as failing when this session's network cannot reach it.
 
     python site_probe.py URL [URL ...]
+    python site_probe.py --walk SITE "Town, ST"   # the importer's site walk, Gemini reads stubbed out
 """
 import re
 import sys
@@ -88,7 +89,38 @@ def browser(url):
             b.close()
 
 
+
+
+def walk(site, where):
+    """Run the importer's own site walk (pricing_from_website_menu) with every Gemini read replaced by a stand-in that
+    prints the page and its price count, so the path the walk takes can be seen with no API key."""
+    import menu_log
+
+    def fake_text(text, require_main=True, where="pasted_text", url=None, partials=None, min_prices=6):
+        n = imp.price_count(text or "")
+        if n < min_prices:
+            menu_log.step(where, "too_few_prices", url=url, n=n, chars=len(text or ""))
+            return None
+        print(f"  WOULD READ with Gemini: {url} ({where}, {n} prices, {len(text)} chars)")
+        return {"apps": [], "casualMains": [1.0], "premiumMains": [], "drinks": [], "desserts": []}
+
+    imp.pricing_from_menu_text = fake_text
+    imp.fetch_pdf_pricing = lambda url, mime="application/pdf": print(f"  WOULD READ picture/PDF: {url}")
+    imp.pricing_from_page_screenshot = lambda url, *a, **k: print(f"  WOULD READ screenshot: {url}")
+    imp.merge_sibling_pages = lambda pricing, *a, **k: (pricing, None)
+    imp.merge_drinks_page = lambda pricing, *a, **k: pricing
+    print(f"\n##### WALK {site} ({where})")
+    menu_log.start(venue="site probe", website=site)
+    pricing, url = imp.pricing_from_website_menu(site, where)
+    print("  result:", url, pricing)
+    for s in menu_log.current_steps() or []:
+        print("  step", s)
+
+
 if __name__ == "__main__":
-    for u in sys.argv[1:]:
-        plain(u)
-        browser(u)
+    if sys.argv[1:2] == ["--walk"]:
+        walk(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "")
+    else:
+        for u in sys.argv[1:]:
+            plain(u)
+            browser(u)
