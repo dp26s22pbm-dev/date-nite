@@ -58,7 +58,7 @@ Steps and results are short fixed words so they can be counted. A result of "ok"
                   no_casual_main = a page with prices but no main course, such as a starters page; its prices are kept and merged into
                   the page with the mains, see page: partial_pages_merged)
     menu_link     google_search_url                                          (a google.com/search or /searchviewer link, which holds no readable menu)
-    site_pages    no_menu_page_found | bot_challenge | social_site | implausibly_low | ok  (the restaurant's own site; social_site = the website is a Facebook or Instagram page, so the site walk and Gemini's site read were skipped; n = pages tried; implausibly_low = prices so low the page is probably template filler, other sources tried first)
+    site_pages    no_menu_page_found | bot_challenge | social_site | implausibly_low | ok  (the restaurant's own site; social_site = the website is a Facebook or Instagram page, so the site walk and Gemini's site read were skipped; n = pages tried; implausibly_low = prices so low the page is probably template filler, other sources tried first; home_rendered = the home page's plain HTML was a script shell with no menu links, so it was read in a browser for its links, chars = the plain text's length)
     page          load_more | no_prices_links_followed | partial_pages_merged | sibling_pages_merged | menustar_read | duplicate_page | error_redirect      (observations about a page, not failures; partial_pages_merged = pages of the site that had prices but no main course
                   (menu images, PDFs, text pages, tabs) were added to the page that had the mains, n = pages merged;
                   menustar_read = a MenuStar ordering page (themenustar2.com) whose categories were each read through its own
@@ -399,8 +399,8 @@ def within_days(entries, days, now=None, offset=0):
 
 
 # Results that record a normal event, not a failure: a guessed menu path (/menu, /food-menu) the site does not have,
-# and the Maps Menu tab being opened (what its text yielded is the next step)
-QUIET_RESULTS = {("fetch", "guess_404"), ("maps_menu", "tab_read")}
+# the Maps Menu tab being opened (what its text yielded is the next step), and a script-shell home page read in a browser
+QUIET_RESULTS = {("fetch", "guess_404"), ("maps_menu", "tab_read"), ("site_pages", "home_rendered")}
 
 def _failures(entry):
     """(step, result) for every attempt in a record that did not succeed or merely note something."""

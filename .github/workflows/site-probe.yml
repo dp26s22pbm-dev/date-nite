@@ -1,0 +1,41 @@
+name: Site Probe
+
+# Prints what a GitHub runner gets from restaurant pages (plain request and headless browser) with the importer's own
+# link, picture and price counting. Uses no API keys and changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Page addresses, separated by spaces
+        required: false
+      walk_site:
+        description: Website to run the importer's site walk on (Gemini reads stubbed out)
+        required: false
+      walk_where:
+        description: Town and state for the walk
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+      - name: Probe
+        env:
+          URLS: ${{ inputs.urls }}
+          WALK_SITE: ${{ inputs.walk_site }}
+          WALK_WHERE: ${{ inputs.walk_where }}
+        run: |
+          if [ -n "$URLS" ]; then python site_probe.py $URLS; fi
+          if [ -n "$WALK_SITE" ]; then python site_probe.py --walk "$WALK_SITE" "$WALK_WHERE"; fi

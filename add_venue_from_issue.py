@@ -607,7 +607,7 @@ def menu_file_mime(url, content_type=""):
 def fetch_pdf_pricing(url, mime="application/pdf"):
     """Download a PDF or image menu and parse pricing with Gemini."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(request_url(url), headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=15) as res:
             pdf_bytes = res.read(20000000)
         response = client.models.generate_content(
@@ -678,9 +678,29 @@ def compact_repeats(text, run=REPEAT_RUN_WORDS):
         i += 1
     return " ".join(out)
 
+# A run this long of whole numbers counting up by one from 0 or 1, each alone on its line, is a picker and not prices
+PICKER_RUN = 5
+
+def line_price_count(text):
+    """LINE_PRICE_RE matches, leaving out runs of PICKER_RUN or more whole numbers that count up by one from 0 or 1
+    (1, 2, 3, ...), so a menu with dishes at 8, 9, 10, 11 and 12 dollars in a row still counts.
+    Billy Bricks (Dec 2) had a loyalty sign-up frame with a birthday picker, 1 to 31, on every page; each page counted 31
+    prices, so Gemini was called on pages with no prices at all and the log said no_casual_main instead of too_few_prices."""
+    values = [m.strip() for m in LINE_PRICE_RE.findall(text)]
+    count, i = 0, 0
+    while i < len(values):
+        j = i
+        while j + 1 < len(values) and values[j].isdigit() and values[j + 1].isdigit() and int(values[j + 1]) == int(values[j]) + 1:
+            j += 1
+        run = j - i + 1
+        if run < PICKER_RUN or int(values[i]) > 1:
+            count += run
+        i = j + 1
+    return count
+
 def price_count(text):
     """How many price-like numbers the text has, by whichever price style it uses most."""
-    return max(len(r.findall(text)) for r in (PRICE_RE, BARE_PRICE_RE, TAB_PRICE_RE, LINE_PRICE_RE))
+    return max([len(r.findall(text)) for r in (PRICE_RE, BARE_PRICE_RE, TAB_PRICE_RE)] + [line_price_count(text)])
 
 def clean_pricing(data, require_main=True):
     """Keep only sane numbers from a Gemini pricing reply. Returns None unless it has at least one casual main, or, with
@@ -844,6 +864,15 @@ def is_guessed_menu_path(url):
 # once); a page that fills the cap is logged as fetch truncated.
 FETCH_LIMIT = 8000000
 
+# Characters a URL may hold as they are; anything else (a space, most often) is percent-encoded before a plain request
+URL_SAFE_CHARS = ":/?#[]@!$&'()*+,;=%~"
+
+def request_url(url):
+    """url with spaces and other characters urllib refuses percent-encoded. Billy Bricks links a PDF named
+    "PIZZA MAKING CLASSES_NzMzMT.pdf" with the spaces as written (Dec 2), and urllib raised "URL can't contain control
+    characters". Escapes already in the url are kept."""
+    return urllib.parse.quote(url, safe=URL_SAFE_CHARS)
+
 def fetch_url(url, limit=FETCH_LIMIT, with_url=False, guess=False):
     """GET a page. Returns (bytes, content_type), or (bytes, content_type, final_url) with with_url, or None when it
     is blocked or fails. guess=True marks a made-up menu path, whose 404 or 410 just means the site has no such page
@@ -854,7 +883,7 @@ def fetch_url(url, limit=FETCH_LIMIT, with_url=False, guess=False):
     if _host(url) in CHALLENGED_HOSTS:
         return None  # already logged as bot_challenge; the same check would answer every path
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        req = urllib.request.Request(request_url(url), headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
         with _opener.open(req, timeout=15) as resp:
             if resp.status != 200:
                 menu_log.step("fetch", f"http_{resp.status}", url=url)
@@ -1423,7 +1452,9 @@ def menu_links_from_page(page, base_url, hosts):
         netloc = p.netloc.lower().removeprefix("www.")
         # Menu PDFs are often served from a CDN rather than the restaurant's own domain
         is_pdf = p.path.lower().endswith(".pdf")
-        if p.scheme in ("http", "https") and (netloc in hosts or any(h in netloc for h in ORDERING_HOSTS) or is_pdf):
+        # A subdomain of the venue's own site counts as the site: Billy Bricks' Order Now goes to order.billybrickshq.com
+        own = netloc in hosts or any(h and netloc.endswith("." + h) for h in hosts)
+        if p.scheme in ("http", "https") and (own or any(h in netloc for h in ORDERING_HOSTS) or is_pdf):
             (dish_found if is_dish_link else found).append((url, text))
     # Dish-named pages go after the real menu links, and only a few of them
     seen_dish = set()
@@ -1527,6 +1558,9 @@ def city_page_menu_links(home_page, home_url, hosts, where):
             break
     return links
 
+# A home page with less text than this and no menu links is taken as a script shell and read again in a browser
+SHELL_HOME_CHARS = 300
+
 def menu_page_candidates(site, where=""):
     """Menu pages for a restaurant: links on its home page that look like menu or ordering links (same site or a
     known ordering platform), links on the page for its own city when the home page is a city picker, then common
@@ -1536,6 +1570,14 @@ def menu_page_candidates(site, where=""):
     locations = []
     city_links = []
     home = get_page(site)
+    if home and len(html_to_text(home[0])) < SHELL_HOME_CHARS \
+            and not menu_links_from_page(home[0], home[1], {_host(site), _host(home[1])}):
+        # A home page that a script draws (Square Online sends a 37-character shell) has no links until it is rendered.
+        # Billy Bricks' location page held the only link to its priced ordering menu (Dec 2 and 4).
+        rendered = render_page_html(site)
+        if rendered:
+            menu_log.step("site_pages", "home_rendered", url=site, chars=len(html_to_text(home[0])))
+            home = rendered
     if home:
         page, final = home
         hosts = {_host(site), _host(final)}
