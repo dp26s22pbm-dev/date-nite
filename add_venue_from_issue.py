@@ -1657,6 +1657,30 @@ def menustar_menu_text(html, page_url):
     menu_log.step("page", "menustar_read", url=page_url, n=len(parts), pages=len(cats))
     return "\n\n".join(parts)
 
+# SlickMenus builds restaurant sites (an AngularJS app, ng-app="restaurant.app") whose /menus page opens only the first
+# category; the rest stay collapsed. Wing Ho Chop Suey's page gave 2 prices (Dec 3) and Thithi's only its appetizers. The
+# site's "Order Online" link goes to slickmenus.com/restaurants/<slug>, which shows the whole menu in a browser (99 prices
+# for Wing Ho in the Dec 5 Site Probe).
+SLICKMENUS_LINK_RE = re.compile(r"https?://(?:www\.)?slickmenus\.com/restaurants/([^/?#\"\s<>]+)", re.I)
+SLICKMENUS_SITE_MARKERS = ('ng-app="restaurant.app"', "category.category_name")
+
+def slickmenus_order_url(html, page_url="", where=""):
+    """The slickmenus.com menu page of a SlickMenus-built site, or None for any other page. When the page links several
+    (one per location), the one whose slug shares a word with the page's address or the venue's town is taken."""
+    if not html or not any(m in html for m in SLICKMENUS_SITE_MARKERS):
+        return None
+    slugs = []
+    for m in SLICKMENUS_LINK_RE.finditer(unescape(html)):
+        slug = urllib.parse.unquote(m.group(1)).strip("'").lower()
+        if slug and slug not in slugs:
+            slugs.append(slug)
+    if not slugs:
+        return None
+    hints = set(re.findall(r"[a-z]{3,}", (urllib.parse.urlparse(page_url).path + " " + (where or "")).lower()))
+    hints -= {"menu", "menus", "order", "online", "restaurant"}
+    best = max(slugs, key=lambda s: len(hints & set(s.split("-"))))  # max keeps the first slug on a tie
+    return "https://www.slickmenus.com/restaurants/" + urllib.parse.quote(best, safe="-'") + "/menu"
+
 SIBLING_LIMIT = 3
 # Words in a menu page's address that name the category a menu is missing; pages with them are read first
 SIBLING_HINT_WORDS = {"apps": ("appetizer", "starter", "small-plate", "tapas"), "desserts": ("dessert", "sweet")}
@@ -1984,6 +2008,15 @@ def pricing_from_website_menu(site, where=""):
             text = html_to_text(html)
             # A MenuStar ordering page keeps its dishes behind category clicks; read them all
             text = menustar_menu_text(html, got[2]) or text
+            # A SlickMenus site's own menu page opens one category; its slickmenus.com page shows them all
+            slick = slickmenus_order_url(html, got[2], where)
+            if slick and page_key(slick) not in tried_keys:
+                tried_keys.add(page_key(slick))
+                slick_text = render_page_text(slick)
+                n = price_count(slick_text or "")
+                menu_log.step("page", "slickmenus_read" if n >= 6 else "slickmenus_too_few_prices", url=slick, n=n)
+                if n >= 6:
+                    text = slick_text
             final_key = page_key(got[2])
             if final_key != page_key(url):
                 # A made-up path the site redirects elsewhere (often to its home page). That page was already read, or
