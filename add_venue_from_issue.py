@@ -825,6 +825,16 @@ _opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
 def _host(url):
     return urllib.parse.urlparse(url).netloc.lower().removeprefix("www.")
 
+# A venue whose "website" is its Facebook or Instagram page has no menu to walk: El Patron 64 (Dec 2026) spent about 50 steps
+# on Facebook login and recover pages. Delivery and ordering hosts (DoorDash, Toast, Uber Eats) are not listed on purpose;
+# their pages can hold a real menu.
+SOCIAL_HOSTS = ("facebook.com", "fb.com", "fb.me", "instagram.com")
+
+def is_social_site(url):
+    """True when url is on Facebook or Instagram (any subdomain), so the site walk and Gemini's site read are skipped."""
+    host = urllib.parse.urlparse(url or "").netloc.lower().split(":")[0]
+    return any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS)
+
 def is_guessed_menu_path(url):
     """True for a URL the importer made up (/menu, /food-menu, <city page>/menu) and not one a page linked to."""
     path = urllib.parse.urlparse(url).path.rstrip("/")
@@ -2592,9 +2602,14 @@ def main():
                 pricing = pricing_from_menu_text(rendered, where="page_browser", url=menu_url) if rendered else None
             pricing_source = "the menu link"
     low_site_pricing = None  # (pricing, source) from the restaurant's site when its prices looked implausibly low
-    if not pricing and (website or saved_site):
+    own_site = website or saved_site
+    if not pricing and own_site and is_social_site(own_site):
+        print(f"The website is a social media page ({own_site}); skipping the site walk and trying other sources.")
+        menu_log.step("site_pages", "social_site", url=own_site)
+        own_site = None
+    if not pricing and own_site:
         where_text = (listing or {}).get("address") or place_text or address or ""
-        pricing, menu_page = pricing_from_website_menu(website or saved_site, where_text)
+        pricing, menu_page = pricing_from_website_menu(own_site, where_text)
         pricing_source = f"the menu on the restaurant's website ({menu_page})"
         if pricing and pricing_rules.menu_prices_implausibly_low(pricing, name, category):
             # Template filler or a kids/lunch section: try the other sources, and keep this read as a last resort
@@ -2602,12 +2617,12 @@ def main():
             menu_log.step("site_pages", "implausibly_low", url=menu_page)
             low_site_pricing = (pricing, pricing_source)
             pricing = None
-    if not pricing and (website or saved_site):
-        pricing = pricing_from_gemini_reading_site(name, website or saved_site)
+    if not pricing and own_site:
+        pricing = pricing_from_gemini_reading_site(name, own_site)
         pricing_source = "Gemini reading the restaurant's own menu pages"
         if pricing and pricing_rules.menu_prices_implausibly_low(pricing, name, category):
             print("Gemini's read of the site gave implausibly low prices; trying a web search first.")
-            menu_log.step("site_gemini", "implausibly_low", url=website or saved_site)
+            menu_log.step("site_gemini", "implausibly_low", url=own_site)
             low_site_pricing = low_site_pricing or (pricing, pricing_source)
             pricing = None
     if not pricing:
