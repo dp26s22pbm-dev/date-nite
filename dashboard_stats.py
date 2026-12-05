@@ -190,12 +190,22 @@ def grid_section(now):
 
 # ---------------------------------------------------------------- menu log
 
+SOCIAL_HOSTS = ("facebook.com", "fb.com", "fb.me", "instagram.com")  # same list as add_venue_from_issue.SOCIAL_HOSTS
+
+
 def failure_cause(entry):
     """One plain-language cause for a venue whose import ended badly, picked from its steps in a fixed order."""
     steps = [(s.get("step"), s.get("result")) for s in entry.get("steps", [])]
     results = {r for _, r in steps}
     if entry.get("outcome") == "reply_unreadable":
         return "A pasted menu could not be read"
+    host = (entry.get("host") or "").lower()
+    if ("site_pages", "social_site") in steps or any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS):
+        return "The website is a Facebook or Instagram page, not a menu"
+    if entry.get("outcome") == "menu_read_partial" and ("site_pages", "ok") in steps:
+        # The menu was read from the restaurant's own site. The too_few_prices steps in such a log are side pages (locations,
+        # home, ordering) tried along the way, so they are not the reason the read was partial. The gaps are in `placeholders`.
+        return "Menu read from the site, but some categories had to be estimated"
     if "bot_challenge" in results:
         return "The restaurant's site blocks automated reading (bot check)"
     if ("fetch", "http_403") in steps:
