@@ -9,7 +9,11 @@ import sys
 import urllib.parse
 import urllib.request
 
-import add_venue_from_issue as imp
+import os
+
+# The importer builds its Gemini client on import; the probe never calls it
+os.environ.setdefault("GEMINI_API_KEY", "unused-by-probe")
+import add_venue_from_issue as imp  # noqa: E402
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 
