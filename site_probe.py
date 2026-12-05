@@ -1,0 +1,86 @@
+"""Site Probe: print what a GitHub runner gets from a restaurant's site, plain request and headless browser, with the
+importer's own link, picture and price counting. Uses no API keys and changes nothing. For diagnosing a site the menu
+log shows as failing when this session's network cannot reach it.
+
+    python site_probe.py URL [URL ...]
+"""
+import re
+import sys
+import urllib.parse
+import urllib.request
+
+import add_venue_from_issue as imp
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+
+
+def counts(text):
+    return {name: len(r.findall(text)) for name, r in (("dollar", imp.PRICE_RE), ("bare", imp.BARE_PRICE_RE),
+                                                       ("tab", imp.TAB_PRICE_RE), ("line", imp.LINE_PRICE_RE))}
+
+
+def show_links(html, base):
+    hosts = {imp._host(base)}
+    print("  menu links:", imp.menu_links_from_page(html, base, hosts)[:15])
+    print("  menu pictures:", imp.menu_images_from_page(html, base))
+    hrefs = re.findall(r"""(?i)\b(?:href|src|data-src)\s*=\s*["']([^"']+)["']""", html)
+    files = [h for h in hrefs if re.search(r"(?i)\.(pdf|jpe?g|png|webp)\b", h)]
+    print("  pdf/image refs:", list(dict.fromkeys(files))[:25])
+    print("  iframes:", re.findall(r"""(?i)<iframe[^>]+src\s*=\s*["']([^"']+)""", html)[:10])
+
+
+def plain(url):
+    print(f"\n##### PLAIN {url}")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with imp._opener.open(req, timeout=20) as resp:
+            body = resp.read(3000000).decode("utf-8", "ignore")
+            print("  status", resp.status, "final", resp.geturl())
+            print("  headers", {k: v for k, v in resp.headers.items() if k.lower() in
+                                ("server", "content-type", "content-length", "location", "x-powered-by", "set-cookie", "refresh")})
+    except urllib.error.HTTPError as e:
+        body = e.read(50000).decode("utf-8", "ignore")
+        print("  HTTP error", e.code, dict(e.headers))
+    except Exception as e:
+        print("  failed:", repr(e))
+        return
+    text = imp.html_to_text(body)
+    print(f"  html {len(body)} chars, text {len(text)} chars, counts {counts(text)}")
+    print("  RAW HTML HEAD:", body[:1500].replace("\n", " "))
+    print("  TEXT:", text[:1500])
+    show_links(body, url)
+
+
+def browser(url):
+    print(f"\n##### BROWSER {url}")
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(args=["--no-sandbox"])
+        try:
+            page = b.new_page(user_agent=UA)
+            resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_timeout(5000)
+            imp._scroll_page(page)
+            print("  status", resp.status if resp else None, "final", page.url)
+            html = page.content()
+            text = page.inner_text("body")
+            print(f"  html {len(html)} chars, text {len(text)} chars, counts {counts(text)}")
+            print("  bare/line matches:", imp.BARE_PRICE_RE.findall(text)[:40], imp.LINE_PRICE_RE.findall(text)[:40])
+            print("  TEXT:", text[:6000].replace("\n", " | "))
+            show_links(html, page.url)
+            for i, frame in enumerate(page.frames[1:]):
+                try:
+                    ft = frame.inner_text("body")
+                except Exception:
+                    ft = ""
+                print(f"  frame {i} {frame.url[:150]} text {len(ft)} counts {counts(ft)}: {ft[:400]!r}")
+        except Exception as e:
+            print("  failed:", repr(e))
+        finally:
+            b.close()
+
+
+if __name__ == "__main__":
+    for u in sys.argv[1:]:
+        plain(u)
+        browser(u)

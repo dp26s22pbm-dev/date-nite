@@ -1,0 +1,37 @@
+name: Site Probe
+
+# Prints what a GitHub runner gets from restaurant pages (plain request and headless browser) with the importer's own
+# link, picture and price counting. Uses no API keys and changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Page addresses, separated by spaces
+        required: true
+  push:
+    branches:
+      - claude/project-thread-yplxmu
+    paths:
+      - site_probe.py
+      - .github/workflows/site-probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+      - name: Probe
+        env:
+          URLS: ${{ inputs.urls || 'http://www.jtsporch.com/ http://www.jtsporch.com/menu https://jtsporch.com/ https://jtsporch.com/jts-porch-menu/ https://www.billybrickshq.com/menu https://www.billybrickshq.com/downtown-lombard-il' }}
+        run: python site_probe.py $URLS
