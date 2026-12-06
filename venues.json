@@ -5085,5 +5085,51 @@
     "placeholders": {
       "drink": "no_drinks_page"
     }
+  },
+  {
+    "id": 272,
+    "name": "Kinta Sushi",
+    "category": "Japanese Cuisine",
+    "city": "Carol Stream",
+    "state": "IL",
+    "website": "http://www.kintasushi.com/",
+    "coords": [
+      -88.121376,
+      41.916798
+    ],
+    "app": 8.0,
+    "casualMain": 15.0,
+    "premiumMain": 23.0,
+    "drink": 11.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-06",
+    "placeholders": {
+      "dessert": "not_on_menu",
+      "drink": "no_drinks_page"
+    }
+  },
+  {
+    "id": 273,
+    "name": "Chrissy's Gaming Bar & Grill",
+    "category": "Casual American",
+    "city": "Carol Stream",
+    "state": "IL",
+    "website": "https://www.chrissys16.com/",
+    "coords": [
+      -88.121139,
+      41.91688
+    ],
+    "app": 11.0,
+    "casualMain": 14.0,
+    "premiumMain": 22.0,
+    "drink": 10.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-06",
+    "placeholders": {
+      "premiumMain": "not_on_menu",
+      "drink": "drinks_page_no_drinks"
+    }
   }
 ]
