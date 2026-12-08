@@ -5131,5 +5131,27 @@
       "premiumMain": "not_on_menu",
       "drink": "drinks_page_no_drinks"
     }
+  },
+  {
+    "id": 274,
+    "name": "Lili Sushi & Ramen",
+    "category": "Japanese Cuisine",
+    "city": "Carol Stream",
+    "state": "IL",
+    "website": "https://www.lilisushi.com/?utm_source=google&utm_medium=website",
+    "coords": [
+      -88.101343,
+      41.900881
+    ],
+    "app": 7.0,
+    "casualMain": 15.0,
+    "premiumMain": 26.0,
+    "drink": 10.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-08",
+    "placeholders": {
+      "drink": "no_drinks_page"
+    }
   }
 ]
