@@ -5153,5 +5153,28 @@
     "placeholders": {
       "drink": "no_drinks_page"
     }
+  },
+  {
+    "id": 275,
+    "name": "The Village Tavern & Grill of Carol Stream",
+    "category": "Casual American",
+    "city": "Carol Stream",
+    "state": "IL",
+    "website": "http://villagetavernandgrill.com/",
+    "coords": [
+      -88.101409,
+      41.896449
+    ],
+    "app": 10.0,
+    "casualMain": 16.0,
+    "premiumMain": 20.0,
+    "drink": 11.0,
+    "dessert": 8.0,
+    "tierColor": "#22c55e",
+    "lastUpdated": "2026-12-08",
+    "placeholders": {
+      "dessert": "not_on_other_pages",
+      "drink": "drinks_page_no_drinks"
+    }
   }
 ]
