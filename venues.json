@@ -4557,12 +4557,12 @@
     "app": 9.0,
     "casualMain": 21.0,
     "premiumMain": 31.0,
-    "drink": 11.0,
+    "drink": 15.0,
     "dessert": 7.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-22",
+    "lastUpdated": "2026-12-08",
     "placeholders": {
-      "drink": "drinks_page_not_tried"
+      "drink": "no_drinks_page"
     }
   },
   {
