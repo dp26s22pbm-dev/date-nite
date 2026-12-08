@@ -4213,13 +4213,13 @@
     "app": 15.0,
     "casualMain": 22.0,
     "premiumMain": 32.0,
-    "drink": 11.0,
+    "drink": 15.0,
     "dessert": 8.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-15",
+    "lastUpdated": "2026-12-08",
     "placeholders": {
       "dessert": "not_on_menu",
-      "drink": "drinks_page_not_tried"
+      "drink": "no_drinks_page"
     }
   },
   {
