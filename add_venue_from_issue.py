@@ -1360,7 +1360,10 @@ MENU_LINK_WORDS = ("menu", "food", "dine", "dining", "drink", "order", "eat", "l
 DISH_LINK_WORDS = ("pizza", "sandwich", "appetizer", "starter", "entree", "burger", "pasta", "salad", "dessert")
 DISH_LINK_LIMIT = 4
 ORDERING_HOSTS = ("toasttab.com", "toast.app","chownow.com", "square.site", "olo.com", "popmenu.com", "order.online", "ordering.", "menus.",
-                  "orderexperience.net", "alohaorderonline.com")
+                  "orderexperience.net", "alohaorderonline.com",
+                  # Arrow POS: Pietanza's "FULL MENU" goes to onboarding.arrowpos.com/<slug>, a script page whose drawn menu
+                  # lists every category with prices (158 in a browser, Dec 8)
+                  "arrowpos.com")
 MENU_PATHS = ("/menu", "/menus", "/our-menu", "/food-menu", "/food", "/dinner", "/dinner-menu", "/dining", "/order", "/order-online")
 
 # Links to these are never the dinner menu. Catering and party menus carry tray prices, so reading one gives prices
@@ -1475,6 +1478,41 @@ def prefer_local_ordering(links, where):
     if not local:
         return links
     return [l for l in links if l not in ordering or l in local]
+
+# One site for several locations that marks each page with the location (greekislands.net/menus/location/chicago and
+# /menus/location/lombard)
+LOCATION_PATH_RE = re.compile(r"/locations?/([a-z0-9-]+)")
+
+def prefer_local_location_links(links, where, page=""):
+    """(url, label) menu links of a site that carries the location in its paths, kept to this venue's own location.
+    Greek Islands' home page links only the Chicago menu (/menus/location/chicago), so the Lombard venue was priced from
+    the Chicago menu (Nov 27). When some links name this venue's city, links naming another location are dropped; when
+    none does but the page links /location/<this city> somewhere, the other location's links are rewritten to this one."""
+    _, cities = local_markers(where)
+    if not where or not cities:
+        return links
+    def city_of(url):
+        m = LOCATION_PATH_RE.search(urllib.parse.urlparse(url).path.lower())
+        return m.group(1) if m else None
+    def is_local(slug):
+        return any(re.sub(r"[^a-z0-9]", "", c) == slug.replace("-", "") for c in cities)
+    tagged = [l for l in links if city_of(l[0])]
+    if not tagged:
+        return links
+    if any(is_local(city_of(l[0])) for l in tagged):
+        return [l for l in links if not city_of(l[0]) or is_local(city_of(l[0]))]
+    local_slugs = [m for m in LOCATION_PATH_RE.findall((page or "").lower()) if is_local(m)]
+    if not local_slugs:
+        return links
+    out = []
+    for url, label in links:
+        slug = city_of(url)
+        if slug:
+            p = urllib.parse.urlparse(url)
+            path = LOCATION_PATH_RE.sub(lambda m: m.group(0)[:-len(m.group(1))] + local_slugs[0], p.path.lower(), count=1)
+            url = urllib.parse.urlunparse(p._replace(path=path))
+        out.append((url, label))
+    return out
 
 def location_pages(page, site, hosts, where):
     """Links on the home page to the page for this venue's own city (not another city's), from the venue's address."""
@@ -1591,6 +1629,8 @@ def menu_page_candidates(site, where=""):
                 locations.append(loc.rstrip("/") + "/menu")
         if where and not locations:
             city_links = city_page_menu_links(page, final, hosts, where)
+    if home:
+        found = prefer_local_location_links(found, where, home[0])
     found = [u for u, _ in sorted(dict.fromkeys(prefer_local_ordering(found, where)), key=lambda c: -menu_link_score(*c))]
     # On the venue's own city page a PDF is the menu itself; the other menu links are navigation back to the chain's pages
     city_found = [u for u, _ in sorted(dict.fromkeys(city_links),
@@ -2063,7 +2103,8 @@ def pricing_from_website_menu(site, where=""):
         page, final = RENDERED_HTML.get(url) or ((html, url) if html else (None, None))
         if page:
             hosts = {_host(site), _host(url), _host(final)}
-            pairs = sorted(dict.fromkeys(prefer_local_ordering(menu_links_from_page(page, final, hosts), where)), key=lambda c: -menu_link_score(*c))
+            pairs = sorted(dict.fromkeys(prefer_local_ordering(prefer_local_location_links(menu_links_from_page(page, final, hosts), where, page), where)),
+                           key=lambda c: -menu_link_score(*c))
             for u, label in pairs:
                 link_labels.setdefault(u, label.strip())
             links = [u for u, _ in pairs]
@@ -2277,7 +2318,9 @@ def local_markers(where):
     """Zip codes and city names from the venue's own address text, so a site is checked against the town the
     venue is really in. Falls back to Naperville when the text has neither."""
     zips = re.findall(r"\b\d{5}\b", where or "")
-    cities = [c.strip().lower() for c in re.findall(r",\s*([A-Za-z][A-Za-z .'-]*?),?\s+(?:IL|Illinois)\b", where or "")]
+    # The city follows a comma ("300 E 22nd St, Lombard, IL") or opens the text ("Lombard, IL", the address the
+    # placeholder refill sends, which matched nothing and fell back to Naperville until Dec 8)
+    cities = [c.strip().lower() for c in re.findall(r"(?:^|,)\s*([A-Za-z][A-Za-z .'-]*?),?\s+(?:IL|Illinois)\b", where or "")]
     if not zips and not cities:
         cities = ["naperville"]
     return zips, cities
