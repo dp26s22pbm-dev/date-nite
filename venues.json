@@ -4843,12 +4843,12 @@
     "app": 10.0,
     "casualMain": 21.0,
     "premiumMain": 42.0,
-    "drink": 10.0,
+    "drink": 15.0,
     "dessert": 7.0,
     "tierColor": "#eab308",
-    "lastUpdated": "2026-11-27",
+    "lastUpdated": "2026-12-09",
     "placeholders": {
-      "drink": "drinks_page_not_tried"
+      "drink": "drinks_page_no_drinks"
     }
   },
   {
