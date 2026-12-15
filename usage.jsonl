@@ -317,3 +317,9 @@
 {"v": 1, "t": "2026-12-13T02:26:43+00:00", "run": "49055801918", "workflow": "Daily Grid Search", "model": "gemini-3.6-flash", "in": 29763, "out": 275, "think": 2481, "searches": 0, "ok": true}
 {"v": 1, "t": "2026-12-13T02:28:40+00:00", "run": "49055801918", "workflow": "Daily Grid Search", "model": "gemini-3.6-flash", "in": 532, "out": 2, "think": 625, "searches": 0, "ok": true}
 {"v": 1, "t": "2026-12-13T02:29:05+00:00", "run": "49055801918", "workflow": "Daily Grid Search", "model": "gemini-3.6-flash", "in": 5455, "out": 1139, "think": 2403, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:37:19+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 753, "out": 2, "think": 827, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:37:44+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 73, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:37:46+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 53, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:37:47+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 70, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:38:10+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 4086, "out": 43, "think": 148, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-15T23:38:22+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 5309, "out": 54, "think": 2282, "searches": 0, "ok": true}
