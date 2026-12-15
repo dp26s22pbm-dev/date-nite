@@ -1363,7 +1363,10 @@ ORDERING_HOSTS = ("toasttab.com", "toast.app","chownow.com", "square.site", "olo
                   "orderexperience.net", "alohaorderonline.com",
                   # Arrow POS: Pietanza's "FULL MENU" goes to onboarding.arrowpos.com/<slug>, a script page whose drawn menu
                   # lists every category with prices (158 in a browser, Dec 8)
-                  "arrowpos.com")
+                  "arrowpos.com",
+                  # Chowbus POS: Yoshi Ramen's /menu page lists dishes with no prices (pictures of the Tega Cay menu); its
+                  # "Naperville | Order Now" button goes to pos.chowbus.com/online-ordering/store/<slug>/<id>, which shows prices
+                  "chowbus.com")
 MENU_PATHS = ("/menu", "/menus", "/our-menu", "/food-menu", "/food", "/dinner", "/dinner-menu", "/dining", "/order", "/order-online")
 
 # Links to these are never the dinner menu. Catering and party menus carry tray prices, so reading one gives prices
