@@ -1039,6 +1039,28 @@ def render_page_html(url):
         menu_log.step("browser", "failed", url=url, detail=e)
         return None
 
+# Chowbus ordering pages (Yoshi Ramen Naperville, Dec 15) open on the Drink Menu and keep the food under an "Online
+# Menu" tab that is not marked role=tab, so the tab loop above finds nothing. A tab named like a food menu is clicked by
+# its text and its text kept under a heading.
+PLAIN_MENU_TAB_RE = re.compile(r"^\s*(online|dinner|food|main|all[- ]day)( menu)?\s*$", re.I)
+
+def _plain_menu_tab_texts(page, url):
+    """Text of the food-menu tab on a page whose tabs are plain elements, on ordering hosts only; [] otherwise."""
+    if "chowbus.com" not in _host(url):
+        return []
+    try:
+        tab = page.get_by_text(PLAIN_MENU_TAB_RE)
+        if not tab.count():
+            return []
+        label = (tab.first.inner_text() or "").strip()
+        tab.first.click(timeout=5000)
+        page.wait_for_timeout(1000)
+        _scroll_page(page)
+        return [f"=== {label} ===\n" + page.inner_text("body")]
+    except Exception as e:
+        print(f"Could not open the food tab on {url}: {e}")
+        return []
+
 def render_page_text(url, timeout_ms=45000):
     """Open a page in a headless browser so menus that JavaScript draws (including ones split into tabs) have their
     text. Returns the visible text plus each tab's text under a "=== tab ===" heading, or None when playwright is not
@@ -1074,6 +1096,8 @@ def render_page_text(url, timeout_ms=45000):
                         parts.append(f"=== {labels[i]} ===\n" + page.inner_text("body"))
                     except Exception as e:
                         print(f"Could not open the {labels[i]!r} tab on {url}: {e}")
+                if not labels:
+                    parts += _plain_menu_tab_texts(page, url)
                 try:
                     RENDERED_HTML[url] = (page.content(), page.url)
                 except Exception:
