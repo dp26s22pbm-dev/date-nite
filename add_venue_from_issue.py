@@ -1050,13 +1050,18 @@ def _plain_menu_tab_texts(page, url):
         return []
     try:
         tab = page.get_by_text(PLAIN_MENU_TAB_RE)
-        if not tab.count():
-            return []
-        label = (tab.first.inner_text() or "").strip()
-        tab.first.click(timeout=5000)
-        page.wait_for_timeout(1000)
-        _scroll_page(page)
-        return [f"=== {label} ===\n" + page.inner_text("body")]
+        # The page draws each tab name twice (a desktop layout that is inert on a narrow screen); the first match that takes a click wins
+        for i in range(min(tab.count(), 6)):
+            label = (tab.nth(i).inner_text() or "").strip()
+            try:
+                tab.nth(i).click(timeout=2500)
+            except Exception:
+                continue
+            page.wait_for_timeout(1000)
+            _scroll_page(page)
+            return [f"=== {label} ===\n" + page.inner_text("body")]
+        print(f"No tab named like a food menu could be clicked on {url}")
+        return []
     except Exception as e:
         print(f"Could not open the food tab on {url}: {e}")
         return []
