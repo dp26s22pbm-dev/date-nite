@@ -1066,6 +1066,26 @@ def _plain_menu_tab_texts(page, url):
                     break
                 except Exception as e:
                     print(f"Chowbus dialog: {name} click failed: {str(e)[:200]}")
+        # The tabs are buttons ("Drink Menu (Online)", "Online Menu"); the same words also sit in other elements
+        # that take a click without switching the menu, so the button is clicked
+        buttons = page.locator("button").filter(has_text=PLAIN_MENU_TAB_RE)
+        for i in range(min(buttons.count(), 4)):
+            label = (buttons.nth(i).inner_text() or "").strip()
+            try:
+                buttons.nth(i).click(timeout=2500)
+            except Exception:
+                continue
+            page.wait_for_timeout(2000)
+            seen, lines = set(), []
+            page.mouse.move(640, 400)
+            for _ in range(40):
+                for line in page.inner_text("body").split("\n"):
+                    if line.strip() and line not in seen:
+                        seen.add(line)
+                        lines.append(line)
+                page.mouse.wheel(0, 500)
+                page.wait_for_timeout(250)
+            return [f"=== {label} ===\n" + "\n".join(lines)]
         tab = page.get_by_text(PLAIN_MENU_TAB_RE)
         # The page draws each tab name twice (a desktop layout that is inert on a narrow screen); the first match that takes a click wins
         for i in range(min(tab.count(), 6)):

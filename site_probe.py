@@ -111,6 +111,8 @@ def walk(site, where):
             menu_log.step(where, "too_few_prices", url=url, n=n, chars=len(text or ""))
             return None
         print(f"  WOULD READ with Gemini: {url} ({where}, {n} prices, {len(text)} chars)")
+        if where == "page_browser":
+            print("  TEXT SENT:", text[text.find("=== Online Menu"):][:3500].replace("\n", " | "))
         return {"apps": [], "casualMains": [1.0], "premiumMains": [], "drinks": [], "desserts": []}
 
     imp.pricing_from_menu_text = fake_text
