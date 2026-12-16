@@ -1074,9 +1074,19 @@ def _plain_menu_tab_texts(page, url):
                 tab.nth(i).click(timeout=2500)
             except Exception:
                 continue
-            page.wait_for_timeout(1000)
-            _scroll_page(page)
-            return [f"=== {label} ===\n" + page.inner_text("body")]
+            page.wait_for_timeout(1500)
+            # The dishes are drawn as they scroll into view, in a list inside the page, so the page itself is scrolled by
+            # mouse wheel and every new line of text kept
+            seen, lines = set(), []
+            page.mouse.move(640, 400)
+            for _ in range(40):
+                for line in page.inner_text("body").split("\n"):
+                    if line.strip() and line not in seen:
+                        seen.add(line)
+                        lines.append(line)
+                page.mouse.wheel(0, 500)
+                page.wait_for_timeout(250)
+            return [f"=== {label} ===\n" + "\n".join(lines)]
         print(f"No tab named like a food menu could be clicked on {url}")
         return []
     except Exception as e:
