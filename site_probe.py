@@ -77,6 +77,15 @@ def browser(url):
             print("  bare/line matches:", imp.BARE_PRICE_RE.findall(text)[:40], imp.LINE_PRICE_RE.findall(text)[:40])
             print("  TEXT:", text[:6000].replace("\n", " | "))
             show_links(html, page.url)
+            info = page.evaluate("""() => {
+              const out = [];
+              document.querySelectorAll('[inert]').forEach(e => out.push('INERT ' + e.tagName + ' ' + (e.className||'').toString().slice(0,80) + ' :: ' + (e.innerText||'').slice(0,80).replace(/\\n/g,' | ')));
+              document.querySelectorAll('[aria-hidden=true],dialog,[role=dialog],[aria-modal=true]').forEach(e => out.push('HIDDEN/DIALOG ' + e.tagName + ' ' + (e.className||'').toString().slice(0,80) + ' :: ' + (e.innerText||'').slice(0,80).replace(/\\n/g,' | ')));
+              document.querySelectorAll('[class*=menuNamePrimary]').forEach(e => { let a = e, chain=[]; for (let i=0;i<5&&a;i++){ chain.push(a.tagName+'.'+(a.className||'').toString().split(' ')[0]+(a.hasAttribute('inert')?'[inert]':'')+'@'+Math.round(a.getBoundingClientRect().width)); a=a.parentElement;} out.push('NAME ' + e.innerText + ' :: ' + chain.join(' < ')); });
+              return out;
+            }""")
+            for line in info[:40]:
+                print("  DOM", line)
             for i, frame in enumerate(page.frames[1:]):
                 try:
                     ft = frame.inner_text("body")
