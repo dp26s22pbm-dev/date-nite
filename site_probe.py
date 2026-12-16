@@ -93,7 +93,13 @@ def browser(url):
                     print("  chowbus tab err", repr(e)[:200])
                 for sel in ("Small Plate", "Ramen"):
                     try:
-                        page.get_by_text(sel, exact=True).first.click(timeout=3000)
+                        loc = page.get_by_text(re.compile(r"^\\s*" + sel + r"\\b"))
+                        print("  matches", sel, loc.count(), [ (loc.nth(i).evaluate("e=>e.tagName+'.'+e.className+' vis='+(e.checkVisibility?e.checkVisibility():'?')")) for i in range(min(loc.count(),4))])
+                        for i in range(min(loc.count(), 4)):
+                            try:
+                                loc.nth(i).click(timeout=2000); break
+                            except Exception:
+                                pass
                         page.wait_for_timeout(2500)
                         print("  clicked", sel, "-> text now", len(page.inner_text("body")), "prices", len(imp.PRICE_RE.findall(page.inner_text("body"))))
                     except Exception as e:
