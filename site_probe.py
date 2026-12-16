@@ -67,6 +67,14 @@ def browser(url):
         b = pw.chromium.launch(args=["--no-sandbox"])
         try:
             page = b.new_page(user_agent=UA)
+            def _seen(r):
+                try:
+                    if r.request.resource_type in ("xhr", "fetch"):
+                        body = r.text() if "json" in (r.headers.get("content-type") or "") else ""
+                        print(f"  XHR {r.status} {r.url[:160]} len={len(body)} ramen={'amen' in body} price={'price' in body.lower()}")
+                except Exception as e:
+                    print("  XHR err", repr(e)[:100])
+            page.on("response", _seen)
             resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(5000)
             imp._scroll_page(page)
