@@ -1054,9 +1054,11 @@ def _plain_menu_tab_texts(page, url):
         if modal.count():
             try:
                 modal.get_by_text(re.compile(r"^\s*pickup\s*$", re.I)).first.click(timeout=3000)
-            except Exception:
+            except Exception as e:
+                print(f"Chowbus dialog: pickup click failed: {str(e)[:300]}")
                 page.keyboard.press("Escape")
             page.wait_for_timeout(1000)
+            print(f"Chowbus dialog: visible={modal.first.is_visible()} inert after={page.locator('main[inert]').count()}")
         tab = page.get_by_text(PLAIN_MENU_TAB_RE)
         # The page draws each tab name twice (a desktop layout that is inert on a narrow screen); the first match that takes a click wins
         for i in range(min(tab.count(), 6)):
