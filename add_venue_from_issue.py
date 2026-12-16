@@ -2101,7 +2101,7 @@ def pricing_from_website_menu(site, where=""):
             pricing = pricing_from_menu_text(text, where="page_html", url=url, partials=page_partials)
             if MORE_RE.search(text):
                 menu_log.step("page", "load_more", url=url)
-            if not pricing or MORE_RE.search(text):
+            if not pricing or MORE_RE.search(text) or "chowbus.com" in _host(url):  # Chowbus: food is on a second tab only a browser opens
                 # Too few prices in the HTML usually means JavaScript draws the menu; a "Load more" control means the
                 # page lists only some of the dishes until it is clicked
                 rendered = render_page_text(url)
