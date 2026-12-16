@@ -70,6 +70,20 @@ def browser(url):
             resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(5000)
             imp._scroll_page(page)
+            if "chowbus.com" in url:
+                for step in ("start", "tab"):
+                    try:
+                        if step == "start":
+                            page.get_by_role("button", name="Start Order").first.click(timeout=3000)
+                        else:
+                            page.locator("button").filter(has_text=re.compile(r"^\\s*Online Menu\\s*$")).first.click(timeout=3000)
+                        page.wait_for_timeout(4000)
+                    except Exception as e:
+                        print("  step", step, "failed", repr(e)[:160])
+                    h = page.content()
+                    print("  AFTER", step, "Kara", h.count("Kara"), "Ramen", h.count("Ramen"), "len", len(h), "url", page.url)
+                    vis = page.evaluate("""() => [...document.querySelectorAll('button,[role=tab],[role=button]')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => (e.getAttribute('aria-label')||e.innerText||'').replace(/\\s+/g,' ').slice(0,30)).slice(0,40)""")
+                    print("  VISIBLE buttons", vis)
             print("  status", resp.status if resp else None, "final", page.url)
             html = page.content()
             text = page.inner_text("body")
