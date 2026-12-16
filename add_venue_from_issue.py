@@ -1049,6 +1049,9 @@ def _plain_menu_tab_texts(page, url):
     if "chowbus.com" not in _host(url):
         return []
     try:
+        # The page's desktop layout lists only category names; its phone layout lists the dishes with their prices
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(1500)
         # A "Choose Service" (Delivery / Pickup) dialog opens over the page and makes everything behind it inert
         modal = page.locator("[class*=Modal_modal]")
         if modal.count():
@@ -1078,7 +1081,7 @@ def _plain_menu_tab_texts(page, url):
             # The dishes are drawn as they scroll into view, in a list inside the page, so the page itself is scrolled by
             # mouse wheel and every new line of text kept
             seen, lines = set(), []
-            page.mouse.move(640, 400)
+            page.mouse.move(195, 500)
             for _ in range(40):
                 for line in page.inner_text("body").split("\n"):
                     if line.strip() and line not in seen:
