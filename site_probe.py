@@ -112,7 +112,7 @@ def walk(site, where):
             return None
         print(f"  WOULD READ with Gemini: {url} ({where}, {n} prices, {len(text)} chars)")
         if where == "page_browser":
-            print("  TEXT SENT:", text[:4000].replace("\n", " | "))
+            print("  TEXT SENT:", text[3500:9000].replace("\n", " | "))
         return {"apps": [], "casualMains": [1.0], "premiumMains": [], "drinks": [], "desserts": []}
 
     imp.pricing_from_menu_text = fake_text
