@@ -69,7 +69,7 @@ def browser(url):
             page = b.new_page(user_agent=UA)
             def _seen(r):
                 try:
-                    if r.request.resource_type in ("xhr", "fetch"):
+                    if r.request.resource_type in ("xhr", "fetch") and "api.chowbus.com" in r.url:
                         body = r.text() if "json" in (r.headers.get("content-type") or "") else ""
                         print(f"  XHR {r.status} {r.url[:160]} len={len(body)} ramen={'amen' in body} price={'price' in body.lower()}")
                 except Exception as e:
@@ -78,6 +78,18 @@ def browser(url):
             resp = page.goto(url, wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(5000)
             imp._scroll_page(page)
+            if "chowbus.com" in url:
+                try:
+                    imp._plain_menu_tab_texts(page, url)
+                except Exception as e:
+                    print("  chowbus tab err", repr(e)[:200])
+                for sel in ("Small Plate", "Ramen"):
+                    try:
+                        page.get_by_text(sel, exact=True).first.click(timeout=3000)
+                        page.wait_for_timeout(2500)
+                        print("  clicked", sel, "-> text now", len(page.inner_text("body")), "prices", len(imp.PRICE_RE.findall(page.inner_text("body"))))
+                    except Exception as e:
+                        print("  click", sel, "failed", repr(e)[:150])
             print("  status", resp.status if resp else None, "final", page.url)
             html = page.content()
             text = page.inner_text("body")
