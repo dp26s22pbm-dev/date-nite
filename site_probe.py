@@ -79,6 +79,14 @@ def browser(url):
             page.wait_for_timeout(5000)
             imp._scroll_page(page)
             if "chowbus.com" in url:
+                h = page.content()
+                nd = re.search(r'(?s)<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', h)
+                print("  NEXT_DATA", len(nd.group(1)) if nd else None, "amen", h.count("amen"), "Karaage/Kara", h.count("Kara"), "price_cents-ish", len(re.findall(r'"price"', h)))
+                if nd:
+                    d = nd.group(1)
+                    for kw in ("Tonkotsu", "Hakata", "Kara-Age", "Spinach Goma"):
+                        i = d.find(kw)
+                        print("  NEXT", kw, i, d[max(0, i-150):i+250].replace("\n", " ") if i >= 0 else "")
                 try:
                     imp._plain_menu_tab_texts(page, url)
                 except Exception as e:
