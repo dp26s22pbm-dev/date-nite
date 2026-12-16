@@ -104,6 +104,18 @@ def browser(url):
                         print("  clicked", sel, "-> text now", len(page.inner_text("body")), "prices", len(imp.PRICE_RE.findall(page.inner_text("body"))))
                     except Exception as e:
                         print("  click", sel, "failed", repr(e)[:150])
+            if "chowbus.com" in url:
+                info = page.evaluate("""() => {
+                  const out = [];
+                  const txt = e => (e.innerText||'').replace(/\\s+/g,' ').slice(0,60);
+                  out.push('viewport ' + innerWidth + 'x' + innerHeight + ' scrollH ' + document.documentElement.scrollHeight);
+                  document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 50 && ['auto','scroll'].includes(getComputedStyle(e).overflowY)) out.push('SCROLLER ' + e.tagName + '.' + (e.className||'').toString().slice(0,60) + ' ' + e.clientHeight + '/' + e.scrollHeight + ' :: ' + txt(e)); });
+                  document.querySelectorAll('[class*=Desktop_],[class*=Mobile_]').forEach((e,i) => { if (i < 25) out.push('CLS ' + (e.className||'').toString().slice(0,90) + ' :: ' + txt(e)); });
+                  const imgs = document.querySelectorAll('img'); out.push('imgs ' + imgs.length);
+                  return out;
+                }""")
+                for line in info[:60]:
+                    print("  DOM2", line)
             print("  status", resp.status if resp else None, "final", page.url)
             html = page.content()
             text = page.inner_text("body")
