@@ -1058,8 +1058,14 @@ def _plain_menu_tab_texts(page, url):
                 print(f"Chowbus dialog: pickup click failed: {str(e)[:300]}")
                 page.keyboard.press("Escape")
             page.wait_for_timeout(1000)
-            print("Chowbus dialog text: " + modal.first.inner_text().replace("\n", " | ")[:400] + " BUTTONS: " + str([b.strip()[:30] for b in modal.first.locator("button").all_inner_texts()]) + " ARIA: " + str(modal.first.locator("[aria-label]").evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")))
-            print(f"Chowbus dialog: visible={modal.first.is_visible()} inert after={page.locator('main[inert]').count()}")
+            # Pickup, then Start Order closes the dialog; its Close button is the fallback
+            for name in ("Start Order", "Close"):
+                try:
+                    modal.first.get_by_role("button", name=name).first.click(timeout=3000)
+                    page.wait_for_timeout(1500)
+                    break
+                except Exception as e:
+                    print(f"Chowbus dialog: {name} click failed: {str(e)[:200]}")
         tab = page.get_by_text(PLAIN_MENU_TAB_RE)
         # The page draws each tab name twice (a desktop layout that is inert on a narrow screen); the first match that takes a click wins
         for i in range(min(tab.count(), 6)):
