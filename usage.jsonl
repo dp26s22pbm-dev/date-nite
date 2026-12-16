@@ -323,3 +323,11 @@
 {"v": 1, "t": "2026-12-15T23:37:47+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 70, "searches": 0, "ok": true}
 {"v": 1, "t": "2026-12-15T23:38:10+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 4086, "out": 43, "think": 148, "searches": 0, "ok": true}
 {"v": 1, "t": "2026-12-15T23:38:22+00:00", "run": "49675412778", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 5309, "out": 54, "think": 2282, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:15:51+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 91, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:15:55+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 75, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:15:58+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1940, "out": 38, "think": 111, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:16:10+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 1519, "out": 38, "think": 291, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:16:37+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 2083, "out": 38, "think": 213, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:17:21+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 4086, "out": 26, "think": 168, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:17:39+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 3029, "out": 43, "think": 372, "searches": 0, "ok": true}
+{"v": 1, "t": "2026-12-16T00:18:16+00:00", "run": "49681467487", "workflow": "Add Venue on Issue", "model": "gemini-3.6-flash", "in": 5167, "out": 85, "think": 3138, "searches": 0, "ok": true}
