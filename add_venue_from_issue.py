@@ -1049,6 +1049,14 @@ def _plain_menu_tab_texts(page, url):
     if "chowbus.com" not in _host(url):
         return []
     try:
+        # A "Choose Service" (Delivery / Pickup) dialog opens over the page and makes everything behind it inert
+        modal = page.locator("[class*=Modal_modal]")
+        if modal.count():
+            try:
+                modal.get_by_text(re.compile(r"^\s*pickup\s*$", re.I)).first.click(timeout=3000)
+            except Exception:
+                page.keyboard.press("Escape")
+            page.wait_for_timeout(1000)
         tab = page.get_by_text(PLAIN_MENU_TAB_RE)
         # The page draws each tab name twice (a desktop layout that is inert on a narrow screen); the first match that takes a click wins
         for i in range(min(tab.count(), 6)):
